@@ -22,9 +22,8 @@ find home etc -type f | while read -r f; do
 		# rewritten by theme-toggle on every switch
 		home/.config/alacritty/theme.toml|home/.config/xsettingsd/xsettingsd.conf) continue ;;
 		home/*) live=$HOME/${f#home/} ;;
-		# kept by hand: only root can read the doas rules, and the live
-		# interfaces file has an address made from the Wi-Fi card's MAC
-		etc/doas.d/*|etc/network/interfaces) continue ;;
+		# kept by hand: only root can read the doas rules
+		etc/doas.d/*) continue ;;
 		*) live=/$f ;;
 	esac
 	if [ ! -e "$live" ]; then echo "gone from the system: $f (delete it here too?)"

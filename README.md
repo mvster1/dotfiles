@@ -18,7 +18,8 @@ On anything else, read the scripts before running them.
 | Lock | slock, when the screen turns off or the lid closes |
 | Power | TLP: balanced on battery, performance when plugged in, battery conservation on |
 | Swap | 4 GB compressed in RAM (zram), nothing on disk |
-| Wi-Fi and Bluetooth | wpa_supplicant with a rofi menu, bluetuith |
+| Wi-Fi | wpa_supplicant with a rofi menu |
+| Bluetooth | off at startup; `bt` starts it and opens bluetuith, `btoff` stops it |
 
 ## Reinstalling from zero
 
@@ -94,7 +95,7 @@ Log in and type `x` to start the desktop. Then:
 
 - `gh auth login`, for GitHub
 - Firefox: add-ons, bookmarks and logins
-- `bluetuith`, to pair Bluetooth devices
+- `bt`, to pair Bluetooth devices
 - restore personal files from a backup
 
 Passwords, keys, saved Wi-Fi networks and browser data are not in this repository.
@@ -136,6 +137,6 @@ git diff
 git add -A && git commit -m "Update" && git push
 ```
 
-To track a new file, copy it once into `home/` or `etc/` at the same path. The doas rules
-and `etc/network/interfaces` are not updated by the script, so edit those here by hand.
+To track a new file, copy it once into `home/` or `etc/` at the same path. The doas rules are
+not updated by the script, so edit those here by hand.
 This repository is public: check `git diff` for anything private before uploading.

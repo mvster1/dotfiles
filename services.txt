@@ -14,8 +14,6 @@ boot sysctl
 boot syslog
 boot wpa_supplicant
 default acpid
-default bluetooth
-default crond
 default dbus
 default ntpd
 default tlp

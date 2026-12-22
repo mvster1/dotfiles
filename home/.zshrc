@@ -21,5 +21,7 @@ plugins=(git)
 source $ZSH/oh-my-zsh.sh
 
 alias x="exec startx"
+alias bt="doas rc-service --ifstopped bluetooth start; bluetuith"
+alias btoff="doas rc-service --ifstarted bluetooth stop"
 
 export PATH="$HOME/.local/bin:$PATH"

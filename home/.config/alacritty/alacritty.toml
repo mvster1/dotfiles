@@ -4,7 +4,7 @@ mods = "Shift"
 chars = "\u001B\r"
 
 [font]
-size=8.0
+size=7.1
 
 [general]
 import = ["~/.config/alacritty/theme.toml"]

@@ -4,3 +4,5 @@ iface lo inet6 loopback
 
 auto wlan0
 iface wlan0 inet dhcp
+	udhcpc-opts -t 2 -T 1 -A 2
+

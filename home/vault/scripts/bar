@@ -1,0 +1,91 @@
+#!/bin/sh
+# bar: minimal lemonbar for bspwm. Started at login by bspwmrc.
+#
+#   left:  desktops  (highlighted = current, underlined = has windows, dim = empty)
+#   right: battery with power mode ("+" = charging), date and time
+#          AT automatic, PS power saver, BL balanced, PR performance
+#
+# Do not start it from bspwmrc on "bspc wm -r": replacing the bar while bspwm
+# restarts can kill bspwm. After editing, restart it by hand with:
+#   setsid ~/vault/scripts/bar >/dev/null 2>&1 &
+# Needs the package: lemonbar (bitmap fonts only, so Hack does not work here)
+
+height=26
+bg="#FF1D1F21"
+fg="#FFE0E0E0"
+dim="#FF6E6B6B"
+accent="#FF15ADB0"   # same as bspwm's focused border
+alert="#FFE05555"
+low_battery=15
+font="-misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1"
+
+command -v lemonbar >/dev/null || { echo "bar: missing package: doas apk add lemonbar" >&2; exit 1; }
+pkill -u "$(id -u)" -x lemonbar
+
+# prints "W<state>" whenever a desktop or window changes
+desktops() {
+	# bspwm keeps this connection across "bspc wm -r"; stop once it is really gone
+	misses=0
+	while [ $misses -lt 10 ]; do
+		if bspc subscribe report 2>/dev/null; then misses=0; else misses=$((misses + 1)); fi
+		sleep 0.5
+	done
+}
+
+# prints the TLP mode picked in power-menu, or nothing if TLP is not running
+power_mode() {
+	manual="" last=""
+	[ -r /run/tlp/manual_mode ] && read -r manual < /run/tlp/manual_mode
+	[ -r /run/tlp/last_pwr ] && read -r last _ < /run/tlp/last_pwr
+	case "$manual:$last" in
+		0:*) mode=" (PR)" ;;
+		1:*) mode=" (BL)" ;;
+		2:*|:2) mode=" (PS)" ;;
+		:?*) mode=" (AT)" ;;
+		*) mode="" ;;
+	esac
+}
+
+# prints "S<battery and clock>" every 5 seconds
+status() {
+	while :; do
+		power_mode
+		bat=""
+		for b in /sys/class/power_supply/BAT*; do
+			[ -r "$b/capacity" ] || continue
+			read -r cap < "$b/capacity"; read -r st < "$b/status"
+			[ "$st" = Charging ] && plus="+" || plus=""
+			color=$fg
+			[ "$st" = Discharging ] && [ "$cap" -le "$low_battery" ] && color=$alert
+			bat="$bat%{F$color}BAT$mode $cap%%$plus%{F-}   "
+		done
+		echo "S$bat$(date '+%a %d %b  %H:%M')" || exit
+		sleep 5
+	done
+}
+
+render() {
+	set -f
+	left="" right=""
+	while read -r line; do
+		case "$line" in
+		S*) right=${line#S} ;;
+		W*)
+			left="" IFS=:
+			for item in ${line#W}; do
+				name=${item#?}
+				case "$item" in
+				O*|U*) left="$left%{B$accent}%{F$bg}%{U$fg}%{+u} $name %{-u}%{F-}%{B-}" ;;
+				F*)    left="$left%{B$accent}%{F$bg} $name %{F-}%{B-}" ;;
+				o*)    left="$left%{U$accent}%{+u} $name %{-u}" ;;
+				u*)    left="$left%{F$alert}%{U$alert}%{+u} $name %{-u}%{F-}" ;;
+				f*)    left="$left%{F$dim} $name %{F-}" ;;
+				esac
+			done
+			unset IFS ;;
+		esac
+		printf '%s\n' "%{l}$left%{r}$right  " || exit
+	done
+}
+
+{ desktops & status; } | render | lemonbar -p -n bar -g "x$height" -u 3 -f "$font" -B "$bg" -F "$fg" >/dev/null

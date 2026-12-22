@@ -1,71 +1,140 @@
-# My Dotfiles for Fedora 42
+# Alpine dotfiles
 
-These are my personal configuration files (dotfiles) for a customized desktop experience on Fedora 42. This setup is built around the **bspwm** window manager, providing a lightweight and keyboard-driven workflow.
+My whole laptop setup: Alpine Linux with bspwm, next to Windows. One script takes a
+fresh base Alpine to exactly this state: packages, services, system settings, desktop
+and scripts.
 
-## Overview
+Made for one machine, a **Lenovo IdeaPad Slim 3 15IRH10 (83NS)** with an i7-13620H.
+On anything else, read the scripts before running them.
 
-This repository contains all the necessary configuration files to replicate my setup, including settings for the window manager, terminal, panel, and various other applications. The main goal is to create a functional and aesthetically pleasing environment for development and general use.
+| | |
+|---|---|
+| Window manager | bspwm, sxhkd, picom |
+| Bar | lemonbar |
+| Launcher and menus | rofi |
+| Terminal and shell | alacritty, zsh with oh-my-zsh |
+| Theme | adw-gtk3, light or dark, through xsettingsd |
+| Lock | slock, when the screen turns off or the lid closes |
+| Power | TLP: balanced on battery, performance when plugged in, battery conservation on |
+| Swap | 4 GB compressed in RAM (zram), nothing on disk |
+| Wi-Fi and Bluetooth | wpa_supplicant with a rofi menu, bluetuith |
 
-### Key Components
+## Reinstalling from zero
 
-* **Window Manager**: [bspwm](https://github.com/baskerville/bspwm) - A tiling window manager that represents windows as the leaves of a full binary tree.
-* **Hotkey Daemon**: [sxhkd](https://github.com/baskerville/sxhkd) - A simple X hotkey daemon for bspwm.
-* **Panel**: [Polybar](https://github.com/polybar/polybar) - A fast and easy-to-use status bar.
-* **Terminal Emulator**: [Kitty](https://sw.kovidgoyal.net/kitty/) - A fast, feature-rich, GPU-based terminal emulator.
-* **Application Launcher**: [Rofi](https://github.com/davatorium/rofi) - A window switcher, in this case used only as an application launcher, and dmenu replacement.
-* **Compositor**: [Picom](https://github.com/yshui/picom) - A lightweight compositor for X11 (previously Compton).
-* **Shell**: [Zsh](https://www.zsh.org/) with [Oh My Zsh](https://ohmyz.sh/) - A powerful and customizable shell.
-* **GTK Theme**: Custom GTK-2.0, GTK-3.0, and GTK-4.0 settings for a consistent look and feel across applications.
-* **Icons**: Custom icon theme.
-* **Text Editor**: [Neovim](https://neovim.io/) - A hyperextensible Vim-based text editor.
-* **Multiplexer**: [Tmux](https://github.com/tmux/tmux/wiki) - A terminal multiplexer.
+**Back up first.** Step 2 erases the Alpine partition, including everything in the home
+folder. Windows and its files are not touched.
 
-## Installation
+### 1. Start the live USB
 
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/mvster1/dotfiles.git
-    ```
+Boot the Alpine USB, log in as `root` and run `setup-alpine`. Answer:
 
-2.  **Run the post-installation script:**
-    This script will install all the necessary packages and create symbolic links for the configuration files.
-    ```bash
-    cd ~/.dotfiles
-    ./postinstall.sh
-    ```
-    *Review the `postinstall.sh` script before running it to ensure it aligns with your system and desired changes.*
+| Question | Answer |
+|---|---|
+| Keyboard | `br`, then `br` |
+| Hostname | `idealpine` |
+| Network | `wlan0`, pick the Wi-Fi network, `dhcp` |
+| Timezone | `America/Sao_Paulo` |
+| User | `f9c6d9` (the script expects this name) |
+| SSH server | `none` |
+| **Disk** | **`none`**, so it doesn't erase the whole disk |
+| Configs and cache | `none` |
 
-## Configuration Details
+Keep the defaults for anything else.
 
-* **`.config/`**: This directory contains most of the application-specific configurations.
-    * `bspwm/`: Configuration for the bspwm window manager.
-    * `sxhkd/`: Keybindings for bspwm.
-    * `polybar/`: Configuration for the Polybar status bar.
-    * `kitty/`: Settings for the Kitty terminal emulator.
-    * `picom/`: Configuration for the Picom compositor.
-    * `nvim/`: Neovim configuration.
-    * `gtk-2.0/`, `gtk-3.0/`, `gtk-4.0/`: GTK theme settings.
-    * `alacritty/`: Configuration for the Alacritty terminal emulator.
-    * `tmux/`: Tmux configuration.
-* **`.Xresources`**: X11 resource settings, used for theming older X applications.
-* **`.zshrc`**: The main configuration file for Zsh.
-* **`.xinitrc`**: The script that starts the X session, launching bspwm and other necessary applications.
-* **`kitty/`**: Contains the `kitty.conf` and themes for the Kitty terminal.
-* **`usr/bin/`**: Contains custom scripts, such as the `startx` script.
-* **`postinstall.sh`**: The post-installation script to set up the environment.
-* **`wacom_settings.sh`**: A script to configure Wacom tablet settings.
-* **`zsh-ohmyzsh-install.sh`**: A script to install Oh My Zsh.
+### 2. Install the base system on the Alpine partition
 
-## Usage
+Check the partitions first:
 
-* **Start the session**: Log in from a TTY and run `startx`.
-* **Keybindings**: Refer to the `.config/sxhkd/sxhkdrc` file for a full list of keybindings.
-* **Customization**: Feel free to modify the configuration files to suit your needs. Most settings are well-documented within the files themselves.
+```sh
+apk add e2fsprogs dosfstools
+blkid
+```
 
-## Contributing
+The Alpine partition must show `LABEL="alpine"` (normally `/dev/nvme0n1p5`), and
+`/dev/nvme0n1p1` must be `TYPE="vfat"`: that is the EFI partition, shared with Windows.
+**Never format `nvme0n1p1` to `nvme0n1p4`.** If this doesn't match, stop here.
 
-This is a personal dotfiles repository, but feel free to open an issue if you have any questions or suggestions.
+```sh
+root=$(findfs LABEL=alpine) && echo "$root"
+```
 
-## License
+If that printed the Alpine partition, erase it and install:
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+```sh
+mkfs.ext4 -L alpine "$root"
+modprobe ext4
+mount -t ext4 "$root" /mnt
+mkdir -p /mnt/boot/efi
+mount -t vfat /dev/nvme0n1p1 /mnt/boot/efi
+setup-disk -m sys -B grub /mnt
+reboot
+```
+
+If the laptop starts Windows instead of the boot menu, pick "Alpine Linux" in the
+laptop's own boot menu.
+
+### 3. Run the script
+
+Log in as `f9c6d9`, with internet working:
+
+```sh
+doas apk add git
+git clone https://github.com/mvster1/dotfiles.git ~/vault/dotfiles
+doas sh ~/vault/dotfiles/install.sh
+doas reboot
+```
+
+It ends with a list of anything that needs attention. It can be run again safely, and
+saves the files it replaces in `/root/dotfiles-backup-<date>`.
+
+### 4. By hand
+
+Log in and type `x` to start the desktop. Then:
+
+- `gh auth login`, for GitHub
+- Firefox: add-ons, bookmarks and logins
+- `bluetuith`, to pair Bluetooth devices
+- restore personal files from a backup
+
+Passwords, keys, saved Wi-Fi networks and browser data are not in this repository.
+
+## Everyday use
+
+| Keys | Action |
+|---|---|
+| `ctrl + alt + t` | terminal |
+| `alt + e` | launcher, also opens **Wi-Fi**, **Power menu** and **Toggle light/dark mode** |
+| `alt + q` | close window |
+| `alt + tab` | next window |
+| `alt + j` / `alt + k` | previous / next desktop |
+| `super + 1` to `super + 0` | go to desktop 1 to 10 |
+| `alt + shift + j` / `alt + shift + k` | move window to previous / next desktop |
+| `alt + t` / `alt + s` / `alt + f` | tiled / floating / fullscreen |
+| `alt + z` | one window at a time, on or off |
+| `ctrl + alt + r` / `ctrl + alt + q` | restart / quit bspwm |
+
+The rest is in [`sxhkdrc`](home/.config/sxhkd/sxhkdrc).
+
+## What is where
+
+| Path | Contents |
+|---|---|
+| `install.sh` | sets everything up |
+| `update.sh` | copies the laptop's current state into this repository |
+| `packages.txt` | installed packages |
+| `services.txt` | services and when they start |
+| `home/` | copied to the home folder |
+| `etc/` | copied to `/etc` |
+
+## Saving changes
+
+```sh
+cd ~/vault/dotfiles
+./update.sh
+git diff
+git add -A && git commit -m "Update" && git push
+```
+
+To track a new file, copy it once into `home/` or `etc/` at the same path. The doas rules
+and `etc/network/interfaces` are not updated by the script, so edit those here by hand.
+This repository is public: check `git diff` for anything private before uploading.

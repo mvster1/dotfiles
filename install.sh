@@ -1,0 +1,147 @@
+#!/bin/sh
+# install.sh: turn a fresh base Alpine into my laptop setup.
+#
+#   Run as root, after the base install described in README.md:
+#     sh install.sh
+#
+# Safe to run again: it only changes what differs. It never touches partitions,
+# and files it replaces are first copied to /root/dotfiles-backup-<date>.
+
+set -eu
+user=f9c6d9
+timezone=America/Sao_Paulo
+
+repo=$(cd "$(dirname "$0")" && pwd)
+home=/home/$user
+backup=/root/dotfiles-backup-$(date +%Y%m%d-%H%M%S)
+stage=""
+problems=""
+
+say()  { printf '\n\033[1;36m==> %s\033[0m\n' "$1"; }
+warn() { printf '\033[1;33mwarning: %s\033[0m\n' "$1" >&2; problems="$problems
+  - $1"; }
+die()  { printf '\033[1;31merror: %s\033[0m\n' "$1" >&2; exit 1; }
+as_user() { su -s /bin/sh "$user" -c "$1"; }
+trap '[ -z "$stage" ] || rm -rf "$stage"' EXIT
+
+# put <file> <target>: copy a file, saving the old one if it is different
+put() {
+	cmp -s "$1" "$2" && return 0
+	if [ -e "$2" ]; then
+		mkdir -p "$backup$(dirname "$2")"
+		cp -p "$2" "$backup$2"
+	fi
+	mkdir -p "$(dirname "$2")"
+	cp "$1" "$2"
+}
+
+# --- checks
+[ "$(id -u)" = 0 ] || die "run this as root: doas sh install.sh"
+[ -f /etc/alpine-release ] || die "this is not Alpine"
+[ "$(awk '$2 == "/" { t = $3 } END { print t }' /proc/mounts)" != tmpfs ] ||
+	die "this is the live USB. Install base Alpine first (see README.md)"
+[ -s "$repo/packages.txt" ] || die "packages.txt is missing, clone the whole repository"
+
+say "Packages"
+repos=/etc/apk/repositories
+if ! grep -q '^[^#].*/community' $repos; then
+	main=$(grep -m1 '^http.*/main' $repos) || die "no online repository in $repos"
+	echo "${main%/main}/community" >> $repos
+fi
+apk update || die "no internet connection"
+# shellcheck disable=SC2046
+if ! apk add $(cat "$repo/packages.txt"); then
+	# apk also fails when a package only complained while installing
+	apk info -e $(cat "$repo/packages.txt") >/dev/null || die "some packages were not installed"
+	warn "apk reported errors above, but every package is installed"
+fi
+extra=$(sort -u /etc/apk/world | grep -vxF -f "$repo/packages.txt" || true)
+if [ -n "$extra" ]; then
+	echo "Not part of this setup, removing:" $extra
+	# shellcheck disable=SC2086
+	for p in $extra; do
+		# one at a time, so a problem with one does not keep the others
+		apk del "${p%%[=<>~@]*}" || true
+		! grep -qxF "$p" /etc/apk/world || warn "could not remove $p"
+	done
+fi
+
+say "User"
+if ! id "$user" >/dev/null 2>&1; then
+	echo "Choose a password for $user:"
+	adduser -g "Linux User" -s /bin/zsh "$user"
+fi
+for g in wheel audio input video netdev; do
+	id -nG "$user" | tr ' ' '\n' | grep -qx "$g" || addgroup "$user" "$g"
+done
+sed -i "s|^\($user:.*:\)[^:]*\$|\1/bin/zsh|" /etc/passwd
+
+say "System files"
+find "$repo/etc" -type f | while read -r f; do
+	put "$f" "/etc/${f#"$repo"/etc/}"
+done
+chmod 755 /etc/acpi/handler.sh /etc/acpi/lid.sh
+chmod 600 /etc/doas.d/*.conf
+for f in /etc/doas.d/*.conf; do
+	doas -C "$f" || die "$f is not valid, fix it before closing this root shell"
+done
+awk '$2 == "/tmp" { f = 1 } END { exit !f }' /etc/fstab ||
+	printf 'tmpfs\t/tmp\ttmpfs\tnosuid,nodev\t0\t0\n' >> /etc/fstab
+[ "$(readlink /etc/localtime)" = "/etc/zoneinfo/$timezone" ] ||
+	setup-timezone "$timezone" || warn "could not set the timezone"
+
+say "Wi-Fi"
+# keep the networks saved by the base install, and let wifi-menu manage them
+wpa=/etc/wpa_supplicant/wpa_supplicant.conf
+umask 077
+[ -f $wpa ] || : > $wpa
+{
+	echo "ctrl_interface=DIR=/run/wpa_supplicant GROUP=netdev"
+	echo "update_config=1"
+	grep -vE '^(ctrl_interface|ctrl_interface_group|update_config)=' $wpa || true
+} > $wpa.new
+mv $wpa.new $wpa
+umask 022
+grep -q '^network=' $wpa || echo "No network saved yet: pick one in the Wi-Fi menu after the reboot."
+
+say "Services"
+while read -r level svc; do
+	[ -e "/etc/runlevels/$level/$svc" ] && continue
+	rc-update -q add "$svc" "$level" || warn "could not enable $svc"
+done < "$repo/services.txt"
+for path in /etc/runlevels/*/*; do
+	[ -L "$path" ] || continue
+	svc=${path##*/} level=${path%/*} level=${level##*/}
+	grep -qx "$level $svc" "$repo/services.txt" && continue
+	echo "disabling $svc ($level)"
+	rc-update -q del "$svc" "$level" || warn "could not disable $svc"
+done
+
+say "Home folder"
+find "$repo/home" -type f | while read -r f; do
+	old=$home/${f#"$repo"/home/}
+	[ -e "$old" ] && ! cmp -s "$f" "$old" || continue
+	mkdir -p "$backup$(dirname "$old")"
+	cp -p "$old" "$backup$old"
+done
+stage=$(mktemp -d)
+cp -a "$repo/home/." "$stage/"
+chown -R "$user:$user" "$stage"
+as_user "cp -a '$stage/.' '$home/'
+	mkdir -p ~/vault/documents ~/vault/downloads ~/.local/state/zsh"
+chmod 755 "$home"
+
+say "oh-my-zsh"
+[ -d "$home/.oh-my-zsh" ] ||
+	as_user "git clone -q --depth 1 https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh" ||
+	warn "oh-my-zsh was not installed"
+
+say "Boot menu"
+update-grub || warn "the boot menu was not updated, run update-grub before rebooting"
+grep -qi windows /boot/grub/grub.cfg 2>/dev/null ||
+	warn "Windows is not in the boot menu (it still starts from the laptop's own boot menu)"
+
+say "Finished"
+[ ! -d "$backup" ] || echo "Replaced files were saved in $backup"
+[ -z "$problems" ] || printf 'Check these:%s\n' "$problems"
+echo "Now reboot, log in as $user and type: x"

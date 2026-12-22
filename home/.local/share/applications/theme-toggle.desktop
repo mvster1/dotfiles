@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Toggle light/dark mode
+Comment=Switch the desktop theme between light and dark
+Exec=/home/f9c6d9/vault/scripts/theme-toggle
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;
+Keywords=theme;dark;light;mode;

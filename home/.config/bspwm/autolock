@@ -1,0 +1,9 @@
+#!/bin/sh
+# Lock the session once the screen has turned off from inactivity.
+# Exits by itself when the X session ends.
+while state=$(xset q 2>/dev/null); do
+	case "$state" in
+		*"Monitor is Off"*|*"Monitor is in Standby"*|*"Monitor is in Suspend"*) slock 2>/dev/null ;;
+	esac
+	sleep 10
+done

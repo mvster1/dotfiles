@@ -1,0 +1,34 @@
+#!/bin/sh
+# update.sh: copy the current state of this laptop into the repository.
+#
+#   Run as the normal user, then review and upload:
+#     ./update.sh && git diff
+#     git add -A && git commit -m "Update" && git push
+#
+# It refreshes files that are already here, plus anything new in ~/vault/scripts.
+# To track another file, copy it once into home/ or etc/ at the same path.
+
+set -eu
+cd "$(dirname "$0")"
+[ "$(id -u)" != 0 ] || { echo "run this as your normal user" >&2; exit 1; }
+
+sort -u /etc/apk/world > packages.txt
+for level in sysinit boot default shutdown; do
+	for svc in /etc/runlevels/"$level"/*; do echo "$level ${svc##*/}"; done
+done > services.txt
+
+find home etc -type f | while read -r f; do
+	case "$f" in
+		home/*) live=$HOME/${f#home/} ;;
+		# kept by hand: only root can read the doas rules, and the live
+		# interfaces file has an address made from the Wi-Fi card's MAC
+		etc/doas.d/*|etc/network/interfaces) continue ;;
+		*) live=/$f ;;
+	esac
+	if [ ! -e "$live" ]; then echo "gone from the system: $f (delete it here too?)"
+	elif [ ! -r "$live" ]; then echo "cannot read: $live"
+	else cp -L "$live" "$f"; fi
+done
+cp -p "$HOME"/vault/scripts/* home/vault/scripts/
+
+git status --short

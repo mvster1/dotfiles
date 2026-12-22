@@ -1,0 +1,61 @@
+#!/bin/sh
+# power-menu: rofi menu for TLP power modes and battery conservation.
+#
+#   Automatic     balanced on battery, performance when plugged in
+#   manual modes  stay until Automatic is picked or the laptop reboots
+#   100% charge   conservation comes back by itself when you unplug
+#
+# Needs the package: tlp
+# Settings:          /etc/tlp.d/10-laptop.conf
+# Passwordless rule: /etc/doas.d/zz-power-menu.conf (only the commands used below)
+
+tlp=/usr/sbin/tlp
+bat=/sys/class/power_supply/BAT0
+run=/run/tlp
+
+fail() { rofi -e "power-menu: $1"; exit 1; }
+[ -x "$tlp" ] || fail "TLP is not installed (doas apk add tlp)"
+
+act() { out=$(doas -n "$tlp" "$@" 2>&1) || fail "tlp $* failed: $out"; }
+
+# --- current state
+manual="" last=""
+[ -r "$run/manual_mode" ] && read -r manual < "$run/manual_mode"
+[ -r "$run/last_pwr" ] && read -r last _ < "$run/last_pwr"
+case "$manual:$last" in
+	0:*) mode="Performance" ;;
+	1:*) mode="Balanced" ;;
+	2:*|:2) mode="Power saver" ;;
+	*) mode="Automatic" ;;
+esac
+read -r now < /sys/firmware/acpi/platform_profile
+read -r cap < "$bat/capacity"
+read -r st < "$bat/status"
+
+limit="Charge to 100% this time"
+care="on"
+case "$(cat "$bat/charge_types")" in
+	*"[Long_Life]"*) ;;
+	*) limit="Turn conservation back on"; care="off" ;;
+esac
+
+# --- menu
+pick=$(
+	for m in "Automatic" "Power saver" "Balanced" "Performance"; do
+		[ "$m" = "$mode" ] && echo "$m  (current)" || echo "$m"
+	done
+	echo "$limit"
+)
+pick=$(printf '%s\n' "$pick" | rofi -dmenu -i -no-custom -p "power" \
+	-mesg "Battery $cap% ($st), running: $now, conservation: $care") || exit 0
+
+# "tlp ac" and "tlp bat" are the versions of performance and balanced that
+# stay put when the charger is plugged in or out
+case "$pick" in
+	"Automatic"*) act start ;;
+	"Power saver"*) act power-saver ;;
+	"Balanced"*) act bat ;;
+	"Performance"*) act ac ;;
+	"Charge to 100%"*) act setcharge 0 0 ;;
+	"Turn conservation"*) act setcharge 0 1 ;;
+esac

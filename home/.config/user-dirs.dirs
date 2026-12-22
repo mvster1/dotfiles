@@ -1,0 +1,10 @@
+# Where apps should save things, instead of creating folders in ~
+# Only "$HOME/..." or absolute paths work here.
+XDG_DOWNLOAD_DIR="$HOME/vault/downloads"
+XDG_DOCUMENTS_DIR="$HOME/vault/documents"
+XDG_PICTURES_DIR="$HOME/vault/pictures"
+XDG_VIDEOS_DIR="$HOME/vault/videos"
+XDG_MUSIC_DIR="$HOME/vault/music"
+XDG_DESKTOP_DIR="$HOME/vault/desktop"
+XDG_TEMPLATES_DIR="$HOME/vault/templates"
+XDG_PUBLICSHARE_DIR="$HOME/vault/public"

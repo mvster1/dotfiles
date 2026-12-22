@@ -1,0 +1,25 @@
+#!/bin/sh
+# battery-warning: pop up a warning at 10% and again at 5%.
+# Started at login by bspwmrc. Exits by itself when the X session ends.
+
+bat=/sys/class/power_supply/BAT0
+first=10
+last=5
+
+warned=100
+while xset q >/dev/null 2>&1; do
+	read -r cap < "$bat/capacity"
+	read -r st < "$bat/status"
+	if [ "$st" != Discharging ]; then
+		warned=100
+	else
+		for level in $last $first; do
+			if [ "$cap" -le "$level" ] && [ "$warned" -gt "$level" ]; then
+				# only counts as warned if the message was really shown
+				rofi -e "Battery at $cap%. Plug in the charger or save your work." && warned=$level
+				break
+			fi
+		done
+	fi
+	sleep 30
+done

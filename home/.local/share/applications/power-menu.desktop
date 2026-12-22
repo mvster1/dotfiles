@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Power menu
+Comment=Power mode and battery conservation
+Exec=/home/f9c6d9/vault/scripts/power-menu
+Icon=battery
+Terminal=false
+Categories=Settings;
+Keywords=power;battery;tlp;performance;balanced;conservation;

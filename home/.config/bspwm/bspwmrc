@@ -1,0 +1,40 @@
+#!/bin/sh
+
+feh --no-fehbg --bg-fill $HOME/vault/wallpapers/sky.jpg # defining wallpaper
+
+setxkbmap -model abnt2 -layout br -variant abnt2
+
+# defining workspaces for each monitor
+# bspc monitor VGA-1 -d • • • •
+# bspc monitor HDMI-1 -d • • • •
+bspc monitor eDP-1 -d 1 2 3 4 5 6 7 8 9 10
+
+# nodes config
+# for side in top right bottom left; do bspc config ${side}_monocle_padding -15; done # fixing the padding for the screen sizes
+bspc config border_width 2
+bspc config window_gap 10
+bspc config split_ratio 0.52
+bspc config borderless_monocle true
+bspc config gapless_monocle true
+
+# node padding options
+# top_padding stays unset: the bar reserves its own space, and setting it here
+# would wipe that space on "bspc wm -r"
+bspc config right_padding 0
+bspc config bottom_padding 0
+bspc config left_padding 0
+
+# setting focused border color
+# bspc config focused_border_color "#FFFFFF"
+bspc config normal_border_color "#6e6b6b"
+bspc config focused_border_color "#15adb0"
+
+# programs that must start only once: $1 is 0 on login, non-zero after "bspc wm -r"
+if [ "${1:-0}" -eq 0 ]; then
+	sxhkd -c "$HOME/.config/sxhkd/sxhkdrc" &
+	picom --config "$HOME/.config/picom/picom.conf" -b
+	"$HOME/.config/bspwm/autolock" &
+	"$HOME/vault/scripts/theme-toggle" apply &
+	"$HOME/vault/scripts/bar" >/dev/null 2>&1 &
+	"$HOME/vault/scripts/battery-warning" >/dev/null 2>&1 &
+fi

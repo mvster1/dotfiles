@@ -1,0 +1,95 @@
+#!/bin/sh
+# theme-toggle: switch the desktop between light and dark.
+#
+#   theme-toggle          swap to the other mode
+#   theme-toggle light    force light
+#   theme-toggle dark     force dark
+#   theme-toggle apply    re-apply the saved mode (run at login by bspwmrc)
+#   theme-toggle status   print the current mode
+#
+# xsettingsd tells running GTK apps (Firefox, pcmanfm) about the new theme.
+# Alacritty reloads by itself when its colour file changes.
+# Needs the packages: xsettingsd adw-gtk3
+
+light_theme="adw-gtk3"
+dark_theme="adw-gtk3-dark"
+default_mode="dark"
+
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+xs_conf="$config/xsettingsd/xsettingsd.conf"
+alacritty_colors="$config/alacritty/theme.toml"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}"
+state="$state_dir/theme-mode"
+
+fail() {
+	echo "theme-toggle: $1" >&2
+	# started from rofi there is no terminal, so show the error on screen
+	[ -t 2 ] || rofi -e "theme-toggle: $1" 2>/dev/null
+	exit 1
+}
+
+current() {
+	case "$(cat "$state" 2>/dev/null)" in
+		light) echo light ;;
+		dark) echo dark ;;
+		*) echo "$default_mode" ;;
+	esac
+}
+
+case "${1:-toggle}" in
+	toggle) [ "$(current)" = dark ] && mode=light || mode=dark ;;
+	light|dark) mode=$1 ;;
+	apply) mode=$(current) ;;
+	status) current; exit 0 ;;
+	*) fail "unknown option '$1' (use: light, dark, apply, status)" ;;
+esac
+
+command -v xsettingsd >/dev/null || fail "missing package: doas apk add xsettingsd adw-gtk3"
+
+[ "$mode" = light ] && theme=$light_theme || theme=$dark_theme
+mkdir -p "$config/xsettingsd" "$config/alacritty" "$state_dir" || fail "cannot create config folders"
+
+printf 'Net/ThemeName "%s"\n' "$theme" > "$xs_conf" || fail "cannot write $xs_conf"
+
+if [ "$mode" = light ]; then
+	cat > "$alacritty_colors" <<'COLORS'
+# written by theme-toggle, do not edit
+[colors.primary]
+background = "#fafafa"
+foreground = "#2e3436"
+
+[colors.cursor]
+text = "#fafafa"
+cursor = "#2e3436"
+
+[colors.normal]
+black = "#2e3436"
+red = "#c01c28"
+green = "#1b7a43"
+yellow = "#8f5902"
+blue = "#1a5fb4"
+magenta = "#813d9c"
+cyan = "#0b6e75"
+white = "#77767b"
+
+[colors.bright]
+black = "#5e5c64"
+red = "#a51d2d"
+green = "#176639"
+yellow = "#744700"
+blue = "#164f96"
+magenta = "#613583"
+cyan = "#085a60"
+white = "#3d3846"
+COLORS
+else
+	echo "# written by theme-toggle, do not edit (dark = alacritty defaults)" > "$alacritty_colors"
+fi
+
+echo "$mode" > "$state" || fail "cannot save the current mode"
+
+# Reload any running xsettingsd (other displays), then start one for this display.
+# If this display already has one, the new copy takes over and the old one exits.
+pkill -HUP -u "$(id -u)" -x xsettingsd
+setsid xsettingsd -c "$xs_conf" >/dev/null 2>&1 </dev/null &
+exit 0

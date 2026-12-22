@@ -1,0 +1,127 @@
+#!/bin/sh
+# wifi-menu: rofi menu to pick a Wi-Fi network, using wpa_cli (no root needed).
+#
+#   *       connected now
+#   saved   connects without asking for the password
+#
+# Home and open networks work. Company/university logins (enterprise) do not.
+
+dev=wlan0
+umask 077
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+
+w() { wpa_cli -i "$dev" "$@" 2>/dev/null; }
+menu() { rofi -dmenu -i -no-custom -format i "$@"; }
+msg() { rofi -e "$1"; }
+show() { printf '%b' "$(printf '%s' "$1" | sed 's/\\"/"/g')" | tr -d '\n\r'; }
+state() { w status | sed -n "s/^$1=//p"; }
+# ids of saved networks with this name
+ids() { w list_networks | awk -F'\t' -v s="$(printf '%s' "$1" | sed 's/\\/\\\\/g')" 'NR > 1 && $2 == s { print $1 }'; }
+has_net() {
+	gw=$(ip -4 route show default dev "$dev" | awk '{print $3; exit}')
+	[ -n "$gw" ] && ping -c1 -W1 "$gw" >/dev/null 2>&1
+}
+
+# selecting a network disables the others, so turn them back on
+restore() { w enable_network all >/dev/null; }
+
+connect() { # id, name, new|saved
+	w select_network "$1" >/dev/null
+	n=0 ok=""
+	while [ $n -lt 25 ]; do
+		sleep 1; n=$((n + 1))
+		[ "$(state wpa_state)" = COMPLETED ] && [ "$(state id)" = "$1" ] && { ok=1; break; }
+		# this flag means the network refused us, almost always the password
+		w list_networks | awk -F'\t' -v i="$1" '$1 == i' | grep -q TEMP-DISABLED && break
+	done
+	if [ -z "$ok" ]; then
+		[ "$3" = new ] && w remove_network "$1" >/dev/null
+		restore; w reassociate >/dev/null
+		hint="Check the password and the signal."
+		[ "$3" = saved ] && hint="If its password changed, use \"Forget a network\" and pick it again."
+		msg "Could not connect to $2. $hint"
+		return 1
+	fi
+	restore
+	saved=""
+	[ "$(w save_config)" = OK ] || saved=" It could not be saved, so it will be forgotten after a reboot."
+	n=0
+	while [ $n -lt 15 ]; do
+		has_net && { msg "Connected to $2.$saved"; return 0; }
+		sleep 1; n=$((n + 1))
+	done
+	msg "Joined $2, but it gave no working address.$saved"
+}
+
+forget() {
+	w list_networks | awk -F'\t' 'NR > 1 && !seen[$2]++ { print $2 }' > "$tmp/known"
+	[ -s "$tmp/known" ] || { msg "No saved networks."; return; }
+	i=$(while IFS= read -r s; do show "$s"; echo; done < "$tmp/known" | menu -p "forget") || return
+	s=$(sed -n "$((i + 1))p" "$tmp/known")
+	yes=$(printf 'No\nYes\n' | menu -p "forget $(show "$s")?") || return
+	[ "$yes" = 1 ] || return
+	for id in $(ids "$s"); do w remove_network "$id" >/dev/null; done
+	[ "$(w save_config)" = OK ] || msg "Could not save the change."
+}
+
+[ "$(w ping)" = PONG ] || { msg "Cannot reach the Wi-Fi service (rc-service wpa_supplicant status)."; exit 1; }
+
+while :; do
+	# TYPE=ONLY: just look, never switch networks because of this scan
+	w scan TYPE=ONLY >/dev/null
+	sleep 3
+	# strongest entry per name: signal, flags, name
+	w scan_results | awk -F'\t' 'NR > 1 && $5 != "" { print $3 "\t" $4 "\t" $5 }' |
+		sort -rn | awk -F'\t' '!seen[$3]++' > "$tmp/nets"
+	now=""
+	[ "$(state wpa_state)" = COMPLETED ] && now=$(state ssid)
+
+	while IFS="$(printf '\t')" read -r sig flags ssid; do
+		pct=$((2 * (sig + 100)))
+		[ $pct -gt 100 ] && pct=100
+		[ $pct -lt 0 ] && pct=0
+		mark=" "; [ "$ssid" = "$now" ] && mark="*"
+		note=""; [ -n "$(ids "$ssid")" ] && note="saved"
+		case "$flags" in *WPA*|*RSN*|*WEP*|*SAE*|*OWE*|*EAP*) ;; *) note="$note open" ;; esac
+		printf '%s %3d%%  %s  %s\n' "$mark" "$pct" "$(show "$ssid")" "${note:+($(echo $note))}"
+	done < "$tmp/nets" > "$tmp/rows"
+	count=$(wc -l < "$tmp/nets")
+
+	i=$({ cat "$tmp/rows"; echo "  Scan again"; echo "  Forget a network"; } | menu -p "wifi") || exit 0
+	[ "$i" = "$count" ] && continue
+	[ "$i" = $((count + 1)) ] && { forget; exit 0; }
+	break
+done
+
+line=$(sed -n "$((i + 1))p" "$tmp/nets")
+flags=$(printf '%s\n' "$line" | cut -f2)
+ssid=$(printf '%s\n' "$line" | cut -f3)
+name=$(show "$ssid")
+[ "$ssid" = "$now" ] && { msg "Already connected to $name."; exit 0; }
+
+id=$(ids "$ssid" | head -n1)
+[ -n "$id" ] && { connect "$id" "$name" saved; exit; }
+
+case "$flags" in
+	*PSK*|*SAE*) kind=password ;;
+	*EAP*|*WEP*|*OWE*) msg "$name uses a login type this menu does not support."; exit 1 ;;
+	*) kind=open ;;
+esac
+if [ $kind = password ]; then
+	pass=$(rofi -dmenu -password -p "password" -mesg "Network password (8 to 63 characters)" </dev/null) || exit 0
+	if [ ${#pass} -lt 8 ] || [ ${#pass} -gt 63 ]; then
+		msg "Wi-Fi passwords have 8 to 63 characters."; exit 1
+	fi
+fi
+
+id=$(w add_network)
+case "$id" in ''|*[!0-9]*) msg "Could not add the network."; exit 1 ;; esac
+hex=$(printf '%s' "$name" | od -An -v -tx1 | tr -d ' \n')
+good() { [ "$(w set_network "$id" "$@")" = OK ]; }
+if [ $kind = password ]; then
+	good ssid "$hex" && good key_mgmt "WPA-PSK WPA-PSK-SHA256 SAE" && good ieee80211w 1 && good psk "\"$pass\""
+else
+	good ssid "$hex" && good key_mgmt NONE
+fi || { w remove_network "$id" >/dev/null; msg "Could not set up $name."; exit 1; }
+connect "$id" "$name" new

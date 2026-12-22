@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Wi-Fi
+Comment=Pick a Wi-Fi network
+Exec=/home/f9c6d9/vault/scripts/wifi-menu
+Icon=network-wireless
+Terminal=false
+Categories=Settings;
+Keywords=wifi;wireless;network;internet;

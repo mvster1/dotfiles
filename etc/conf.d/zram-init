@@ -1,0 +1,8 @@
+# compressed swap in RAM, nothing is written to the disk
+load_on_start=yes
+unload_on_stop=yes
+num_devices=1
+type0=swap
+size0=4096
+algo0=zstd
+labl0=zram_swap

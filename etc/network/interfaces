@@ -1,0 +1,6 @@
+auto lo
+iface lo inet loopback
+iface lo inet6 loopback
+
+auto wlan0
+iface wlan0 inet dhcp

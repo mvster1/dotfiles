@@ -21,7 +21,15 @@ plugins=(git)
 source $ZSH/oh-my-zsh.sh
 
 alias x="exec startx"
-alias bt="doas rc-service --ifstopped bluetooth start; bluetuith"
+bt() { # start bluetooth, wait (up to 5s) for the adapter, open bluetuith
+	doas rc-service --ifstopped bluetooth start || return
+	local i
+	for i in {1..25}; do
+		timeout 1 bluetoothctl list </dev/null 2>/dev/null | grep -q Controller && break
+		sleep 0.2
+	done
+	bluetuith
+}
 alias btoff="doas rc-service --ifstarted bluetooth stop"
 
 export PATH="$HOME/.local/bin:$PATH"

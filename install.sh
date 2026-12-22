@@ -143,6 +143,17 @@ say "oh-my-zsh"
 	as_user "git clone -q --depth 1 https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh" ||
 	warn "oh-my-zsh was not installed"
 
+say "Last.fm scrobbler"
+if [ ! -x "$home/.local/bin/mpris-scrobbler" ]; then
+	# built from source; the build tools are removed afterwards
+	if apk add -q -t .scrobbler-build build-base meson dbus-dev curl-dev libevent-dev json-c-dev; then
+		as_user "sh '$repo/scrobbler/build.sh'" || warn "the scrobbler was not built (ncs still plays music)"
+	else
+		warn "the scrobbler's build tools were not installed"
+	fi
+	apk del -q .scrobbler-build || true
+fi
+
 say "Boot menu"
 update-grub || warn "the boot menu was not updated, run update-grub before rebooting"
 grep -qi windows /boot/grub/grub.cfg 2>/dev/null ||

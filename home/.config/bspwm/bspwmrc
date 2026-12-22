@@ -13,7 +13,7 @@ bspc monitor eDP-1 -d 1 2 3 4 5 6 7 8 9 10
 # nodes config
 # for side in top right bottom left; do bspc config ${side}_monocle_padding -15; done # fixing the padding for the screen sizes
 bspc config border_width 2
-bspc config window_gap 10
+bspc config window_gap 5
 bspc config split_ratio 0.52
 bspc config borderless_monocle true
 bspc config gapless_monocle true
@@ -38,4 +38,5 @@ if [ "${1:-0}" -eq 0 ]; then
 	"$HOME/vault/scripts/theme-toggle" apply &
 	"$HOME/vault/scripts/bar" >/dev/null 2>&1 &
 	"$HOME/vault/scripts/battery-warning" >/dev/null 2>&1 &
+	"$HOME/vault/scripts/clipboard" watch >/dev/null 2>&1 &
 fi

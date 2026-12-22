@@ -16,6 +16,8 @@ On anything else, read the scripts before running them.
 | Files and images | pcmanfm, ristretto |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
 | Cursor | Capitaine |
+| Clipboard | text and image history in rofi, kept in memory for the session |
+| Music | ncspot, with Last.fm through mpris-scrobbler (`ncs` starts both) |
 | Lock | slock, when the screen turns off or the lid closes |
 | Power | TLP: balanced on battery, performance when plugged in, battery conservation on |
 | Swap | 4 GB compressed in RAM (zram), nothing on disk |
@@ -96,7 +98,12 @@ saves the files it replaces in `/root/dotfiles-backup-<date>`.
 Log in and type `x` to start the desktop. Then:
 
 - `gh auth login`, for GitHub
-- Firefox: add-ons, bookmarks and logins
+- Firefox: add-ons, bookmarks and logins. To turn its animations off, open it once, close it and run
+  `cp ~/vault/dotfiles/firefox/user.js ~/.config/mozilla/firefox/*.default-release/`
+- `ncs`, to log in to Spotify. For Last.fm, run `mpris-scrobbler-signon token lastfm`, approve it in
+  the browser, then `mpris-scrobbler-signon session lastfm`
+- **TV panel**: it is in a separate private repository. Clone it to `~/vault/tv-control`, run
+  `ln -s ~/vault/tv-control/tv ~/.local/bin/tv` and restore `~/.ssh/tv` and `~/.ssh/config`
 - `bt`, to pair Bluetooth devices
 - restore personal files from a backup
 
@@ -107,12 +114,14 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | Keys | Action |
 |---|---|
 | `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **Wi-Fi**, **USB drives**, **Power menu** and **Toggle light/dark mode** |
+| `alt + e` | launcher, also opens **Clipboard**, **TV panel**, **Wi-Fi**, **USB drives**, **Power menu** and **Toggle light/dark mode** |
 | `super + e` | file manager |
+| `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
+| `alt + F2` | screenshot |
 | `alt + q` | close window |
 | `alt + tab` | next window |
 | `alt + j` / `alt + k` | previous / next desktop |
-| `super + 1` to `super + 0` | go to desktop 1 to 10 |
+| `super + 1` to `super + 0` | go to desktop 1 to 10 (or click it in the bar) |
 | `alt + shift + j` / `alt + shift + k` | move window to previous / next desktop |
 | `alt + t` / `alt + s` / `alt + f` | tiled / floating / fullscreen |
 | `alt + z` | one window at a time, on or off |
@@ -130,6 +139,8 @@ The rest is in [`sxhkdrc`](home/.config/sxhkd/sxhkdrc).
 | `services.txt` | services and when they start |
 | `home/` | copied to the home folder |
 | `etc/` | copied to `/etc` |
+| `scrobbler/` | builds the Last.fm scrobbler, with a fix |
+| `firefox/` | Firefox settings, copied by hand |
 | `usr/` | the helper that mounts USB drives, copied to `/usr/local/sbin` |
 
 ## Saving changes

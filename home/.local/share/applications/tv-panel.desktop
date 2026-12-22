@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=TV panel
+Comment=Control the LG TV
+Exec=/home/f9c6d9/.local/bin/tv ui
+Icon=video-display
+Terminal=false
+Categories=Settings;
+Keywords=tv;lg;webos;remote;volume;

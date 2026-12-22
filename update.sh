@@ -32,5 +32,8 @@ find home etc usr -type f | while read -r f; do
 	else cp -L "$live" "$f"; fi
 done
 cp -p "$HOME"/vault/scripts/* home/vault/scripts/
+for f in "$HOME"/.config/mozilla/firefox/*.default-release/user.js; do
+	[ ! -e "$f" ] || cp "$f" firefox/user.js
+done
 
 git status --short

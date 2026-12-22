@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clipboard
+Comment=Paste something you copied earlier
+Exec=/home/f9c6d9/vault/scripts/clipboard
+Icon=edit-paste
+Terminal=false
+Categories=Settings;
+Keywords=clipboard;copy;paste;history;

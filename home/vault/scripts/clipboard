@@ -1,0 +1,224 @@
+#!/usr/bin/env python3
+"""clipboard: clipboard history for this session, text and images (needs only xclip and rofi).
+
+  clipboard         rofi menu: pick an entry to paste it (Alt+Delete removes one)
+  clipboard watch   records what you copy; started by bspwmrc
+  clipboard clear   forgets everything
+
+History lives in memory ($XDG_RUNTIME_DIR, a tmpfs) and is emptied when the session starts.
+Copies that a password manager marks as secret are not recorded.
+"""
+import ctypes
+import fcntl
+import hashlib
+import os
+import struct
+import subprocess
+import sys
+import time
+
+KEEP = 50                      # entries
+MAX_SIZE = 32 * 1024 * 1024    # bytes per entry
+DIR = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp/runtime-%d" % os.getuid(), "clipboard")
+TEXT = ("UTF8_STRING", "text/plain;charset=utf-8", "STRING", "text/plain")
+IMAGES = {"image/png": ".png", "image/jpeg": ".jpg", "image/bmp": ".bmp"}
+TERMINALS = ("alacritty",)     # these paste text with Ctrl+Shift+V
+
+
+def entries():
+    """Saved files, newest first."""
+    files = [e for e in os.scandir(DIR) if not e.name.startswith(".")]
+    return [e.path for e in sorted(files, key=lambda e: e.stat().st_mtime_ns, reverse=True)]
+
+
+def clear():
+    for path in entries():
+        os.unlink(path)
+
+
+# --- xclip ---------------------------------------------------------------
+def read(target):
+    try:
+        return subprocess.run(["xclip", "-selection", "clipboard", "-o", "-t", target], timeout=5,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
+    except subprocess.TimeoutExpired:
+        return b""
+
+
+def offer(path):
+    """Put a saved entry on the clipboard; xclip stays in the background to serve it."""
+    ext = os.path.splitext(path)[1]
+    target = next((t for t, e in IMAGES.items() if e == ext), "UTF8_STRING")
+    subprocess.run(["xclip", "-selection", "clipboard", "-t", target, "-i", path],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def save():
+    targets = read("TARGETS").decode(errors="replace").split()
+    if "x-kde-passwordManagerHint" in targets:
+        return
+    # office programs offer a picture of copied text too: text wins
+    target = next((t for t in TEXT if t in targets), None) or next((t for t in IMAGES if t in targets), None)
+    if not target:
+        return
+    data = read(target)
+    if not data.strip() or len(data) > MAX_SIZE:
+        return
+    path = os.path.join(DIR, hashlib.sha256(data).hexdigest()[:20] + IMAGES.get(target, ".txt"))
+    if os.path.exists(path):
+        os.utime(path)                      # copied again: move to the top
+    else:
+        with open(os.path.join(DIR, ".new"), "wb") as f:
+            f.write(data)
+        os.rename(f.name, path)
+    for old in entries()[KEEP:]:
+        os.unlink(old)
+
+
+# --- X11 -----------------------------------------------------------------
+class SelectionEvent(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_int), ("serial", ctypes.c_ulong), ("send_event", ctypes.c_int),
+                ("display", ctypes.c_void_p), ("window", ctypes.c_ulong), ("subtype", ctypes.c_int),
+                ("owner", ctypes.c_ulong), ("selection", ctypes.c_ulong)]
+
+
+class ClassHint(ctypes.Structure):
+    _fields_ = [("name", ctypes.c_char_p), ("cls", ctypes.c_char_p)]
+
+
+ERROR_HANDLER = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p)
+ignore_errors = ERROR_HANDLER(lambda d, e: 0)      # windows may vanish while we look at them
+
+
+def x11():
+    x = ctypes.CDLL("libX11.so.6")
+    P, W, I = ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int
+    for name, res, args in (("XOpenDisplay", P, [ctypes.c_char_p]), ("XDefaultRootWindow", W, [P]),
+                            ("XInternAtom", W, [P, ctypes.c_char_p, I]), ("XNextEvent", I, [P, P]),
+                            ("XPending", I, [P]), ("XSync", I, [P, I]), ("XFlush", I, [P]),
+                            ("XGetInputFocus", I, [P, P, P]), ("XGetClassHint", I, [P, W, P]),
+                            ("XKeysymToKeycode", ctypes.c_ubyte, [P, W]),
+                            ("XQueryTree", I, [P, W, P, P, P, P]), ("XFree", I, [P])):
+        fn = getattr(x, name)
+        fn.restype, fn.argtypes = res, args
+    x.XSetErrorHandler(ignore_errors)
+    d = x.XOpenDisplay(None)
+    if not d:
+        sys.exit("clipboard: no X session")
+    return x, d
+
+
+def watch():
+    lock = open(os.path.join(DIR, ".lock"), "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        sys.exit("clipboard: already running")
+    clear()
+    x, d = x11()
+    fixes = ctypes.CDLL("libXfixes.so.3")
+    base, err = ctypes.c_int(), ctypes.c_int()
+    fixes.XFixesQueryExtension(ctypes.c_void_p(d), ctypes.byref(base), ctypes.byref(err))
+    clipboard = x.XInternAtom(d, b"CLIPBOARD", 0)
+    fixes.XFixesSelectSelectionInput.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_ulong, ctypes.c_ulong]
+    fixes.XFixesSelectSelectionInput(d, x.XDefaultRootWindow(d), clipboard, 7)
+    event = ctypes.create_string_buffer(192)
+    while True:
+        x.XNextEvent(d, event)                  # sleeps until something is copied
+        time.sleep(0.05)
+        while x.XPending(d):                    # several at once: only the last matters
+            x.XNextEvent(d, event)
+        e = SelectionEvent.from_buffer(event)
+        if e.type != base.value:
+            continue
+        if e.owner:
+            save()
+        elif e.subtype in (1, 2) and entries():  # the program closed: keep its copy available
+            offer(entries()[0])
+
+
+def focused(x, d):
+    win, revert = ctypes.c_ulong(), ctypes.c_int()
+    x.XGetInputFocus(d, ctypes.byref(win), ctypes.byref(revert))
+    return win.value
+
+
+def window_class(x, d, win):
+    """Class of the window, or of the first parent that has one."""
+    while win > 1:
+        hint = ClassHint()
+        if x.XGetClassHint(d, win, ctypes.byref(hint)):
+            return (hint.cls or b"").decode(errors="replace").lower()
+        root, parent, kids, n = ctypes.c_ulong(), ctypes.c_ulong(), ctypes.c_void_p(), ctypes.c_uint()
+        if not x.XQueryTree(d, win, ctypes.byref(root), ctypes.byref(parent), ctypes.byref(kids), ctypes.byref(n)):
+            break
+        if kids:
+            x.XFree(kids)
+        win = parent.value
+    return ""
+
+
+def paste(x, d, win, is_text):
+    for _ in range(50):                         # wait until rofi gives the focus back
+        if focused(x, d) == win:
+            break
+        time.sleep(0.02)
+    else:
+        return
+    time.sleep(0.05)
+    keys = [0xffe3, 0x76]                       # Control, v
+    if is_text and window_class(x, d, win) in TERMINALS:
+        keys.insert(1, 0xffe1)                  # Shift
+    test = ctypes.CDLL("libXtst.so.6")
+    test.XTestFakeKeyEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]
+    codes = [x.XKeysymToKeycode(d, k) for k in keys]
+    for code, down in [(c, 1) for c in codes] + [(c, 0) for c in reversed(codes)]:
+        test.XTestFakeKeyEvent(d, code, down, 0)
+    x.XSync(d, 0)
+
+
+# --- menu ----------------------------------------------------------------
+def row(path):
+    if not path.endswith(".txt"):
+        with open(path, "rb") as f:
+            head = f.read(24)
+        size = " %d x %d" % struct.unpack(">II", head[16:24]) if head[:4] == b"\x89PNG" else ""
+        return b"Image%s\0icon\x1f%s\n" % (size.encode(), path.encode())
+    with open(path, "rb") as f:
+        text = f.read(2000).decode(errors="replace")
+    text = "".join(c if c.isprintable() else " " for c in text)
+    return " ".join(text.split())[:200].encode() + b"\n"
+
+
+def menu():
+    x, d = x11()
+    win = focused(x, d)
+    at = 0
+    while True:
+        items = entries()
+        if not items:
+            subprocess.run(["rofi", "-e", "Nothing copied yet."])
+            return
+        r = subprocess.run(["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-p", "clipboard", "-show-icons",
+                            "-selected-row", str(at), "-kb-custom-1", "Alt+Delete",
+                            "-theme-str", "element-icon { size: 2.5em; } element-text { vertical-align: 0.5; }"],
+                           input=b"".join(map(row, items)) + b"Clear all\n", stdout=subprocess.PIPE)
+        if r.returncode not in (0, 10) or not r.stdout.strip():
+            return
+        at = int(r.stdout)
+        if at == len(items):
+            clear()
+            return
+        if r.returncode == 10:
+            if os.path.exists(items[at]):
+                os.unlink(items[at])
+            continue
+        offer(items[at])
+        paste(x, d, win, items[at].endswith(".txt"))
+        return
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    os.makedirs(DIR, exist_ok=True)
+    {"watch": watch, "clear": clear}.get(sys.argv[1] if len(sys.argv) > 1 else "", menu)()

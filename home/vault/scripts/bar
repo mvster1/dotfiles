@@ -1,7 +1,8 @@
 #!/bin/sh
 # bar: minimal lemonbar for bspwm. Started at login by bspwmrc.
 #
-#   left:  desktops  (highlighted = current, underlined = has windows, dim = empty)
+#   left:  desktops  (highlighted = current, underlined = has windows, dim = empty);
+#          click one to go to it
 #   right: brightness and volume (update instantly), battery with power mode
 #          ("+" = charging), date and time
 #          AT automatic, PS power saver, BL balanced, PR performance
@@ -28,6 +29,7 @@ desktops() {
 	# bspwm keeps this connection across "bspc wm -r"; stop once it is really gone
 	misses=0
 	while [ $misses -lt 10 ]; do
+		echo || return   # ends this loop when the bar is gone; bspc would not notice
 		if bspc subscribe report 2>/dev/null; then misses=0; else misses=$((misses + 1)); fi
 		sleep 0.5
 	done
@@ -105,6 +107,7 @@ render() {
 			left="" IFS=:
 			for item in ${line#W}; do
 				name=${item#?}
+				case "$item" in [OoUuFf]*) left="$left%{A:$name:}" ;; *) continue ;; esac
 				case "$item" in
 				O*|U*) left="$left%{B$accent}%{F$bg}%{U$fg}%{+u} $name %{-u}%{F-}%{B-}" ;;
 				F*)    left="$left%{B$accent}%{F$bg} $name %{F-}%{B-}" ;;
@@ -112,6 +115,7 @@ render() {
 				u*)    left="$left%{F$alert}%{U$alert}%{+u} $name %{-u}%{F-}" ;;
 				f*)    left="$left%{F$dim} $name %{F-}" ;;
 				esac
+				left="$left%{A}"
 			done
 			unset IFS ;;
 		esac
@@ -130,4 +134,5 @@ feed() {
 	for p in $listeners; do pkill -P "$p"; kill "$p" 2>/dev/null; done
 }
 
-feed | render | lemonbar -p -n bar -g "x$height" -u 3 -f "$font" -B "$bg" -F "$fg" >/dev/null
+feed | render | lemonbar -p -n bar -g "x$height" -u 3 -f "$font" -B "$bg" -F "$fg" |
+	while read -r name; do bspc desktop -f "$name"; done   # lemonbar prints the clicked desktop

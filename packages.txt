@@ -13,6 +13,7 @@ busybox-mdev-openrc
 capitaine-cursors
 curl
 dbus
+dbus-libs
 doas
 dosfstools
 e2fsprogs
@@ -33,7 +34,10 @@ grub-efi
 grub-mount
 intel-media-driver
 iw
+json-c
 lemonbar
+libcurl
+libevent
 libgcc
 libstdc++
 linux-firmware-i915
@@ -41,6 +45,7 @@ linux-firmware-intel
 linux-lts
 mesa-dri-gallium
 mesa-vulkan-intel
+ncspot
 neovim
 ntfs-3g
 openssh
@@ -52,12 +57,14 @@ picom
 pipewire
 pipewire-pulse
 pipewire-spa-bluez
+python3
 ripgrep
 ristretto
 rofi
 setxkbmap
 slock
 sof-firmware
+sudo
 sxhkd
 tlp
 udev-init-scripts

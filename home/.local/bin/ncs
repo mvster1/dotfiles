@@ -1,0 +1,6 @@
+#!/bin/sh
+# Run ncspot with mpris-scrobbler alongside it; stop the scrobbler on exit.
+mpris-scrobbler >/dev/null 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null' EXIT
+ncspot "$@"

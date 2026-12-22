@@ -10,6 +10,13 @@ alt + e
 super + e
 	pcmanfm
 
+# clipboard history
+super + v
+	~/vault/scripts/clipboard
+
+alt + @F2
+	flameshot gui
+
 # make sxhkd reload its configuration files:
 control + alt + Escape
 	pkill -USR1 -x sxhkd

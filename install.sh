@@ -87,6 +87,9 @@ for f in /etc/doas.d/*.conf; do
 done
 awk '$2 == "/tmp" { f = 1 } END { exit !f }' /etc/fstab ||
 	printf 'tmpfs\t/tmp\ttmpfs\tnosuid,nodev\t0\t0\n' >> /etc/fstab
+# clear the startup messages before showing the login prompt
+esc=$(printf '\033')
+grep -q "$esc" /etc/issue || sed -i "1s/^/${esc}[H${esc}[2J${esc}[3J/" /etc/issue
 # no login prompt on the serial port, this laptop has none
 sed -i "s/^ttyS0::/#&/" /etc/inittab
 [ "$(readlink /etc/localtime)" = "/etc/zoneinfo/$timezone" ] ||

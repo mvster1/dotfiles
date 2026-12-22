@@ -13,6 +13,7 @@ On anything else, read the scripts before running them.
 | Bar | lemonbar |
 | Launcher and menus | rofi |
 | Terminal and shell | alacritty, zsh with oh-my-zsh |
+| Files and images | pcmanfm, ristretto |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
 | Cursor | Capitaine |
 | Lock | slock, when the screen turns off or the lid closes |

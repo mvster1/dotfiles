@@ -53,6 +53,7 @@ pipewire
 pipewire-pulse
 pipewire-spa-bluez
 ripgrep
+ristretto
 rofi
 setxkbmap
 slock

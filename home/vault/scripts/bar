@@ -2,7 +2,8 @@
 # bar: minimal lemonbar for bspwm. Started at login by bspwmrc.
 #
 #   left:  desktops  (highlighted = current, underlined = has windows, dim = empty)
-#   right: battery with power mode ("+" = charging), date and time
+#   right: brightness and volume (update instantly), battery with power mode
+#          ("+" = charging), date and time
 #          AT automatic, PS power saver, BL balanced, PR performance
 #
 # Do not start it from bspwmrc on "bspc wm -r": replacing the bar while bspwm
@@ -29,6 +30,34 @@ desktops() {
 	while [ $misses -lt 10 ]; do
 		if bspc subscribe report 2>/dev/null; then misses=0; else misses=$((misses + 1)); fi
 		sleep 0.5
+	done
+}
+
+# prints "L<brightness>" at start and whenever it changes
+brightness() {
+	dev=/sys/class/backlight/intel_backlight
+	read -r max < "$dev/max_brightness" || return
+	{ echo; exec udevadm monitor --kernel --subsystem-match=backlight; } | while read -r line; do
+		case "$line" in ""|KERNEL\[*) ;; *) continue ;; esac
+		read -r cur < "$dev/brightness"
+		echo "LBRI $(( (cur * 100 + max / 2) / max ))%%"
+	done
+}
+
+# prints "V<volume>" at start and whenever it changes
+volume() {
+	# the loop is for when the sound server starts late or restarts
+	while :; do
+		{ echo; exec pactl subscribe 2>/dev/null; } | while read -r line; do
+			case "$line" in ""|*" on sink #"*|*" on server"*) ;; *) continue ;; esac
+			vol=$(pamixer --get-volume-human 2>/dev/null)
+			case "$vol" in
+				muted) echo "V%{F$dim}VOL mute%{F-}" ;;
+				*%) echo "VVOL $vol%" ;;
+				*) echo V ;;
+			esac
+		done
+		sleep 2
 	done
 }
 
@@ -59,17 +88,19 @@ status() {
 			[ "$st" = Discharging ] && [ "$cap" -le "$low_battery" ] && color=$alert
 			bat="$bat%{F$color}BAT$mode $cap%%$plus%{F-}   "
 		done
-		echo "S$bat$(date '+%a %d %b  %H:%M')" || exit
+		echo "S$bat$(date '+%a %d %b  %H:%M')" || return
 		sleep 5
 	done
 }
 
 render() {
 	set -f
-	left="" right=""
+	left="" right="" bri="" vol=""
 	while read -r line; do
 		case "$line" in
 		S*) right=${line#S} ;;
+		L*) bri="${line#L}   " ;;
+		V*) vol=${line#V}; vol="${vol:+$vol   }" ;;
 		W*)
 			left="" IFS=:
 			for item in ${line#W}; do
@@ -84,8 +115,19 @@ render() {
 			done
 			unset IFS ;;
 		esac
-		printf '%s\n' "%{l}$left%{r}$right  " || exit
+		printf '%s\n' "%{l}$left%{r}$bri$vol$right  " || exit
 	done
 }
 
-{ desktops & status; } | render | lemonbar -p -n bar -g "x$height" -u 3 -f "$font" -B "$bg" -F "$fg" >/dev/null
+# status notices within 5 seconds that the bar is gone; then stop the listeners,
+# which would otherwise wait for the next change
+feed() {
+	desktops &
+	brightness & listeners=$!
+	volume & listeners="$listeners $!"
+	trap "" PIPE
+	status 2>/dev/null
+	for p in $listeners; do pkill -P "$p"; kill "$p" 2>/dev/null; done
+}
+
+feed | render | lemonbar -p -n bar -g "x$height" -u 3 -f "$font" -B "$bg" -F "$fg" >/dev/null

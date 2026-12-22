@@ -6,3 +6,6 @@
 //@theme "/usr/share/rofi/themes/Arc-Dark.rasi"
 
 @theme "/usr/share/rofi/themes/android_notification.rasi"
+
+/* light or dark, written by theme-toggle */
+@import "colors.rasi"

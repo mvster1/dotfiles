@@ -1,0 +1,67 @@
+#!/bin/sh
+# usb-mount: mount or eject a USB drive, for usb-menu.
+#
+#   usb-mount mount sda1    mount it in /media/sda1
+#   usb-mount eject sda1    unmount everything on that drive
+#
+# Runs as root without a password (/etc/doas.d/zz-usb-menu.conf), so it must
+# belong to root and only accept USB drives.
+
+set -u
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 022
+fail() { echo "$1" >&2; exit 1; }
+
+[ $# -eq 2 ] || fail "usage: usb-mount mount|eject <device>"
+action=$1 dev=$2
+case "$dev" in
+	sd[a-z]|sd[a-z][1-9]|sd[a-z][1-9][0-9]) ;;
+	*) fail "not a USB drive" ;;
+esac
+[ -b "/dev/$dev" ] || fail "the drive is gone"
+case "$(readlink -f "/sys/class/block/$dev")" in
+	*/usb[0-9]*) ;;
+	*) fail "not a USB drive" ;;
+esac
+
+case "$action" in
+mount)
+	! grep -q "^/dev/$dev " /proc/mounts || exit 0
+	uid=$(id -u "${DOAS_USER:-root}") gid=$(id -g "${DOAS_USER:-root}")
+
+	# leftovers of drives that were unplugged without ejecting
+	for old in /media/sd*; do
+		[ -d "$old" ] && [ ! -b "/dev/${old##*/}" ] || continue
+		umount -l "$old" 2>/dev/null
+		rmdir "$old" 2>/dev/null
+	done
+
+	type=$(blkid -p -s TYPE -o value "/dev/$dev")
+	safe=nosuid,nodev
+	own=$safe,uid=$uid,gid=$gid,umask=022
+	case "$type" in
+		ntfs) type=ntfs-3g opts=$own ;;
+		vfat) opts=$own,utf8 ;;
+		exfat) opts=$own ;;
+		ext2|ext3|ext4|btrfs|xfs) opts=$safe ;;
+		iso9660|udf) opts=$safe,ro ;;
+		"") fail "no readable filesystem" ;;
+		*) fail "$type is not supported" ;;
+	esac
+
+	dir=/media/$dev
+	mkdir -p "$dir" || exit 1
+	mount -t "$type" -o "$opts" "/dev/$dev" "$dir" || { rmdir "$dir"; exit 1; }
+	;;
+eject)
+	disk=${dev%%[0-9]*}
+	for part in "/dev/$disk" "/dev/$disk"[0-9]*; do
+		while grep -q "^$part " /proc/mounts; do
+			umount "$part" || exit 1
+		done
+		rmdir "/media/${part##*/}" 2>/dev/null
+	done
+	sync
+	;;
+*) fail "usage: usb-mount mount|eject <device>" ;;
+esac

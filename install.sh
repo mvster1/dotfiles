@@ -80,6 +80,8 @@ say "System files"
 find "$repo/etc" -type f | while read -r f; do
 	put "$f" "/etc/${f#"$repo"/etc/}"
 done
+put "$repo/usr/local/sbin/usb-mount" /usr/local/sbin/usb-mount
+chmod 755 /usr/local/sbin/usb-mount
 chmod 755 /etc/acpi/handler.sh /etc/acpi/lid.sh
 chmod 600 /etc/doas.d/*.conf
 for f in /etc/doas.d/*.conf; do

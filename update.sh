@@ -17,10 +17,11 @@ for level in sysinit boot default shutdown; do
 	for svc in /etc/runlevels/"$level"/*; do echo "$level ${svc##*/}"; done
 done > services.txt
 
-find home etc -type f | while read -r f; do
+find home etc usr -type f | while read -r f; do
 	case "$f" in
 		# rewritten by theme-toggle on every switch
-		home/.config/alacritty/theme.toml|home/.config/xsettingsd/xsettingsd.conf) continue ;;
+		home/.config/alacritty/theme.toml|home/.config/rofi/colors.rasi) continue ;;
+		home/.config/xsettingsd/xsettingsd.conf) continue ;;
 		home/*) live=$HOME/${f#home/} ;;
 		# kept by hand: only root can read the doas rules
 		etc/doas.d/*) continue ;;

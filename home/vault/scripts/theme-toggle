@@ -9,6 +9,7 @@
 #
 # xsettingsd tells running GTK apps (Firefox, pcmanfm) about the new theme.
 # Alacritty reloads by itself when its colour file changes.
+# rofi reads its colours each time it opens.
 # Needs the packages: xsettingsd adw-gtk3
 
 light_theme="adw-gtk3"
@@ -18,6 +19,7 @@ default_mode="dark"
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
 xs_conf="$config/xsettingsd/xsettingsd.conf"
 alacritty_colors="$config/alacritty/theme.toml"
+rofi_colors="$config/rofi/colors.rasi"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}"
 state="$state_dir/theme-mode"
 
@@ -47,7 +49,7 @@ esac
 command -v xsettingsd >/dev/null || fail "missing package: doas apk add xsettingsd adw-gtk3"
 
 [ "$mode" = light ] && theme=$light_theme || theme=$dark_theme
-mkdir -p "$config/xsettingsd" "$config/alacritty" "$state_dir" || fail "cannot create config folders"
+mkdir -p "$config/xsettingsd" "$config/alacritty" "$config/rofi" "$state_dir" || fail "cannot create config folders"
 
 printf 'Net/ThemeName "%s"\n' "$theme" > "$xs_conf" || fail "cannot write $xs_conf"
 
@@ -84,6 +86,40 @@ white = "#3d3846"
 COLORS
 else
 	echo "# written by theme-toggle, do not edit (dark = alacritty defaults)" > "$alacritty_colors"
+fi
+
+# rofi: android_notification is dark by itself, so only light mode needs colours.
+# config.rasi loads this file after the theme.
+if [ "$mode" = light ]; then
+	cat > "$rofi_colors" <<'COLORS'
+/* written by theme-toggle, do not edit */
+* {
+    background:                  #fafafa;
+    foreground:                  #2e3436;
+    lightbg:                     #eeeeee;
+    lightfg:                     #5e5c64;
+    bordercolor:                 #fafafa;
+    separatorcolor:              #c8c8c8;
+    red:                         #c01c28;
+    blue:                        #1a5fb4;
+    normal-background:           #fafafa;
+    alternate-normal-background: #fafafa;
+    selected-normal-background:  #dcdcdc;
+    selected-normal-foreground:  #000000;
+    active-background:           #fafafa;
+    active-foreground:           #0b6e75;
+    alternate-active-background: #fafafa;
+    selected-active-background:  #dcdcdc;
+    selected-active-foreground:  #0b6e75;
+    urgent-background:           #fafafa;
+    urgent-foreground:           #c01c28;
+    alternate-urgent-background: #fafafa;
+    selected-urgent-background:  #dcdcdc;
+    selected-urgent-foreground:  #c01c28;
+}
+COLORS
+else
+	echo "/* written by theme-toggle, do not edit (dark = the theme's own colours) */" > "$rofi_colors"
 fi
 
 echo "$mode" > "$state" || fail "cannot save the current mode"

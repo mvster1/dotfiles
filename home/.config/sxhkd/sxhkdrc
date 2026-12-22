@@ -7,6 +7,9 @@ control + alt + t
 alt + e
 	rofi -show drun
 
+super + e
+	pcmanfm
+
 # make sxhkd reload its configuration files:
 control + alt + Escape
 	pkill -USR1 -x sxhkd

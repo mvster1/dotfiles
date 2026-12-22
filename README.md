@@ -20,6 +20,7 @@ On anything else, read the scripts before running them.
 | Swap | 4 GB compressed in RAM (zram), nothing on disk |
 | Wi-Fi | wpa_supplicant with a rofi menu |
 | Bluetooth | off at startup; `bt` starts it and opens bluetuith, `btoff` stops it |
+| USB drives | rofi menu to open and eject |
 
 ## Reinstalling from zero
 
@@ -105,7 +106,8 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | Keys | Action |
 |---|---|
 | `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **Wi-Fi**, **Power menu** and **Toggle light/dark mode** |
+| `alt + e` | launcher, also opens **Wi-Fi**, **USB drives**, **Power menu** and **Toggle light/dark mode** |
+| `super + e` | file manager |
 | `alt + q` | close window |
 | `alt + tab` | next window |
 | `alt + j` / `alt + k` | previous / next desktop |
@@ -127,6 +129,7 @@ The rest is in [`sxhkdrc`](home/.config/sxhkd/sxhkdrc).
 | `services.txt` | services and when they start |
 | `home/` | copied to the home folder |
 | `etc/` | copied to `/etc` |
+| `usr/` | the helper that mounts USB drives, copied to `/usr/local/sbin` |
 
 ## Saving changes
 

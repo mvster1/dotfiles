@@ -1,0 +1,59 @@
+#!/bin/sh
+# usb-menu: rofi menu to open and eject USB drives.
+#
+#   Open    mounts the drive in /media and shows it in pcmanfm
+#   Eject   makes the whole drive safe to unplug
+#
+# Helper that does the root part: /usr/local/sbin/usb-mount
+# Passwordless rule:              /etc/doas.d/zz-usb-menu.conf
+
+helper=/usr/local/sbin/usb-mount
+msg() { rofi -e "$1"; }
+[ -x "$helper" ] || { msg "usb-menu: $helper is not installed"; exit 1; }
+
+# where a device is mounted, or nothing
+where() { awk -v d="/dev/$1" '$1 == d { print $2; exit }' /proc/mounts; }
+
+# one line per choice: "<action> <device> <text>"
+choices() {
+	for sys in /sys/class/block/sd*; do
+		[ -e "$sys" ] || continue
+		case "$(readlink -f "$sys")" in */usb[0-9]*) ;; *) continue ;; esac
+		dev=${sys##*/} type="" label=""
+		while IFS='=' read -r key value; do
+			case "$key" in
+				ID_FS_TYPE) type=$value ;;
+				ID_FS_LABEL) label=$value ;;
+			esac
+		done <<-INFO
+			$(udevadm info -q property "/dev/$dev" 2>/dev/null)
+		INFO
+		[ -n "$type" ] || continue
+		# a disk with partitions: only list the partitions
+		[ ! -e "$sys/${dev}1" ] || continue
+		read -r size < "$sys/size"
+		text="${label:-USB drive}  ($(awk -v s="$size" 'BEGIN { printf "%.1f", s * 512 / 1e9 }') GB, $type, $dev)"
+		echo "open $dev Open   $text"
+		[ -z "$(where "$dev")" ] || echo "eject $dev Eject  $text"
+	done
+}
+
+list=$(choices)
+[ -n "$list" ] || { msg "No USB drive found. If you just plugged one in, wait a few seconds."; exit 0; }
+
+row=$(printf '%s\n' "$list" | cut -d' ' -f3- | rofi -dmenu -i -no-custom -format d -p "usb") || exit 0
+picked=$(printf '%s\n' "$list" | sed -n "${row}p")
+action=${picked%% *} rest=${picked#* } dev=${rest%% *}
+
+case "$action" in
+	open)
+		if [ -z "$(where "$dev")" ]; then
+			out=$(doas -n "$helper" mount "$dev" 2>&1) || { msg "Could not open $dev: $out"; exit 1; }
+		fi
+		# /proc/mounts writes spaces as \040
+		exec pcmanfm "$(printf '%b' "$(where "$dev" | sed 's/\\\([0-7]\)/\\0\1/g')")" ;;
+	eject)
+		out=$(doas -n "$helper" eject "$dev" 2>&1) ||
+			{ msg "Not safe to unplug yet. Close the files and windows using the drive, then try again. ($out)"; exit 1; }
+		msg "Safe to unplug." ;;
+esac

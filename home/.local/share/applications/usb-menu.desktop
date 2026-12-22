@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=USB drives
+Comment=Open or eject a USB drive
+Exec=/home/f9c6d9/vault/scripts/usb-menu
+Icon=drive-removable-media
+Terminal=false
+Categories=Settings;
+Keywords=usb;drive;pendrive;mount;eject;

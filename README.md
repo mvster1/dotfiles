@@ -14,6 +14,7 @@ On anything else, read the scripts before running them.
 | Launcher and menus | rofi |
 | Terminal and shell | alacritty, zsh with oh-my-zsh |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
+| Cursor | Capitaine |
 | Lock | slock, when the screen turns off or the lid closes |
 | Power | TLP: balanced on battery, performance when plugged in, battery conservation on |
 | Swap | 4 GB compressed in RAM (zram), nothing on disk |

@@ -1,0 +1,3 @@
+# cursor for every app; the name is a folder in /usr/share/icons
+[Icon Theme]
+Inherits=capitaine-cursors-dark

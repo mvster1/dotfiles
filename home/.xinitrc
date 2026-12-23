@@ -5,6 +5,7 @@ export XDG_CONFIG_HOME="$HOME/.config"
 export XDG_DATA_HOME="$HOME/.local/share"
 export XDG_STATE_HOME="$HOME/.local/state"
 export XDG_CACHE_HOME="/tmp/cache-$(id -u)"
+export MOZ_USE_XINPUT2=1 # Firefox: the page follows the fingers instead of jumping
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 
 exec dbus-run-session -- sh -c '

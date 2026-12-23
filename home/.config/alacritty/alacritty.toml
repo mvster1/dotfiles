@@ -11,4 +11,4 @@ import = ["~/.config/alacritty/theme.toml"]
 
 # lines per scroll step (default 3)
 [scrolling]
-multiplier = 2
+multiplier = 1

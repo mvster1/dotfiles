@@ -12,3 +12,6 @@ import = ["~/.config/alacritty/theme.toml"]
 # lines per scroll step (default 3)
 [scrolling]
 multiplier = 1
+
+[cursor]
+style = {shape = "Beam", blinking = "on"}

@@ -1,0 +1,9 @@
+# Fixed colors for highlighted rows: the terminal's own ones are unreadable in
+# light mode. Everything else follows the light/dark theme.
+[theme]
+highlight = "#ffffff"
+highlight_bg = "#c01c28"
+highlight_inactive_bg = "#1a5fb4"
+playing_selected = "#ffe08a"
+error = "#ffffff"
+error_bg = "#c01c28"

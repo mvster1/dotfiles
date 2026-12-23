@@ -32,6 +32,10 @@ bspc config focused_border_color "#FF0000"
 # bspc config focused_border_color "#15adb0"
 # bspc config focused_border_color "#FFA500"
 
+# feh: floating and centered, so it keeps its fixed size (~/.config/feh/themes)
+bspc rule -r feh   # do not add it twice on "bspc wm -r"
+bspc rule -a feh state=floating center=on
+
 # programs that must start only once: $1 is 0 on login, non-zero after "bspc wm -r"
 if [ "${1:-0}" -eq 0 ]; then
 	sxhkd -c "$HOME/.config/sxhkd/sxhkdrc" &

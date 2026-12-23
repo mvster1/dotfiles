@@ -1,0 +1,2 @@
+# options feh always uses: fixed window, large images shrunk to fit
+feh --geometry 700x700 --scale-down --image-bg #1d1f21

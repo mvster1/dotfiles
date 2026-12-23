@@ -1,0 +1,62 @@
+#!/bin/sh
+# alt-tab: switch windows like Windows does. Called by sxhkd on every alt + Tab.
+#
+#   quick alt + Tab           go back to the window used before this one
+#   hold alt, tap Tab again   go on through all windows, most recent first
+#   alt + shift + Tab         the other way ("alt-tab back")
+#
+# Only windows on the current desktop. Needs the packages: bspwm python3
+
+dir=${XDG_RUNTIME_DIR:-/tmp}
+state=$dir/alt-tab$DISPLAY         # line 1: position, then the windows; exists while alt is held
+
+# returns once the left alt key (keycode 64) is up, on any keyboard
+wait_alt_up() {
+	python3 -ISc '
+import ctypes, time
+x = ctypes.CDLL("libX11.so.6")
+x.XOpenDisplay.restype = ctypes.c_void_p
+display, keys = ctypes.c_void_p(x.XOpenDisplay(None)), ctypes.create_string_buffer(32)
+while display:
+    x.XQueryKeymap(display, keys)
+    if not keys.raw[64 // 8] & 1 << 64 % 8: break
+    time.sleep(0.01)'
+}
+
+exec 9> "$state.lock"
+flock 9
+
+if [ "$1" = wait ]; then           # runs in the background until alt is released
+	flock -u 9
+	wait_alt_up
+	flock 9
+	rm -f "$state"
+	bspc wm -h on
+	bspc node -f                   # remember only the window we stopped at
+	exit
+fi
+
+if [ ! -e "$state" ]; then
+	here=$(bspc query -N -n .local.!hidden.window)
+	[ -n "$here" ] || exit
+	{
+		# focus history, newest first, then windows that never had the focus
+		bspc wm -d | sed 's/.*"focusHistory"://' | grep -oE '"nodeId":[0-9]+' | cut -d: -f2 |
+			sed '1!G;h;$!d' | while read -r id; do printf '0x%08X\n' "$id"; done
+		echo "$here"
+	} | awk -v here="$here" 'BEGIN { n = split(here, a, "\n"); for (i = 1; i <= n; i++) ok[a[i]] = 1 }
+		ok[$1] && !seen[$1]++' > "$state.list"
+	pos=0
+	# nothing focused (empty spot): start at the most recent window
+	[ "$(bspc query -N -n focused.window)" = "$(head -n 1 "$state.list")" ] || pos=-1
+	{ echo $pos; cat "$state.list"; } > "$state"
+	rm -f "$state.list"
+	bspc wm -h off                 # windows we only pass by do not count as used
+	"$0" wait 9>&- &
+fi
+
+read -r pos < "$state"
+count=$(($(wc -l < "$state") - 1))
+if [ "$1" = back ]; then pos=$(((pos - 1 + count) % count)); else pos=$(((pos + 1) % count)); fi
+sed -i "1s/.*/$pos/" "$state"
+bspc node "$(sed -n "$((pos + 2))p" "$state")" -f

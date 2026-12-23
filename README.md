@@ -122,7 +122,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
 | `alt + F2` | screenshot |
 | `alt + q` | close window |
-| `alt + tab` | next window |
+| `alt + tab` | last used window; hold `alt` and keep tapping `tab` for the others (`shift`: backwards) |
 | `alt + j` / `alt + k` | previous / next desktop |
 | `super + 1` to `super + 0` | go to desktop 1 to 10 (or click it in the bar) |
 | `alt + shift + j` / `alt + shift + k` | move window to previous / next desktop |

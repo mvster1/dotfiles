@@ -117,7 +117,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | Keys | Action |
 |---|---|
 | `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **Clipboard**, **TV panel**, **Wi-Fi**, **USB drives**, **Power menu** and **Toggle light/dark mode** |
+| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **USB drives**, **Power menu** and **Toggle light/dark mode** |
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
 | `alt + F2` | screenshot |

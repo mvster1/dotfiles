@@ -1,0 +1,6 @@
+[Desktop Entry]
+# hides this entry from rofi; the program belongs to pcmanfm
+Type=Application
+Name=Preferred Applications
+Exec=libfm-pref-apps
+NoDisplay=true

@@ -31,5 +31,11 @@ bt() { # start bluetooth, wait (up to 5s) for the adapter, open bluetuith
 	bluetuith
 }
 alias btoff="doas rc-service --ifstarted bluetooth stop"
+alias vi=nvim
+alias v=nvim
+alias vim=nvim
 
 export PATH="$HOME/.local/bin:$PATH"
+
+fastfetch
+

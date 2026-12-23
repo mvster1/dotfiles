@@ -60,6 +60,7 @@ picom
 pipewire
 pipewire-pulse
 pipewire-spa-bluez
+py3-requests
 python3
 ripgrep
 ristretto

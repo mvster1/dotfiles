@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""bar-cursor: hand cursor over the desktops in the bar. Started by bar.
+
+lemonbar cannot set a cursor, so this puts an invisible window over the
+desktops, inside the bar. Clicks pass through it to lemonbar. It sets that up
+and exits; the window goes away together with the bar.
+Needs the packages: python3 libxcursor
+"""
+import ctypes as c
+import subprocess
+import sys
+import time
+
+CHAR_WIDTH = 9      # of the font in bar
+height = int(sys.argv[1])
+
+names = subprocess.run(["bspc", "query", "-D", "--names"], capture_output=True, text=True).stdout.split("\n")
+width = sum((len(n) + 2) * CHAR_WIDTH for n in names if n)     # bar prints " name "
+if not width:
+    sys.exit(1)
+
+x = c.CDLL("libX11.so.6")
+xcursor = c.CDLL("libXcursor.so.1")
+ptr, xid = c.c_void_p, c.c_ulong
+x.XOpenDisplay.restype = ptr
+x.XDefaultRootWindow.argtypes, x.XDefaultRootWindow.restype = [ptr], xid
+x.XQueryTree.argtypes = [ptr, xid, ptr, ptr, ptr, ptr]
+x.XFetchName.argtypes = [ptr, xid, ptr]
+x.XFree.argtypes = [ptr]
+x.XCreateWindow.argtypes = [ptr, xid, c.c_int, c.c_int, c.c_uint, c.c_uint, c.c_uint,
+                            c.c_int, c.c_uint, ptr, xid, ptr]
+x.XCreateWindow.restype = xid
+x.XDefineCursor.argtypes = [ptr, xid, xid]
+x.XMapWindow.argtypes = [ptr, xid]
+x.XSetCloseDownMode.argtypes = [ptr, c.c_int]
+x.XCloseDisplay.argtypes = [ptr]
+xcursor.XcursorLibraryLoadCursor.argtypes = [ptr, c.c_char_p]
+xcursor.XcursorLibraryLoadCursor.restype = xid
+# a window may close while we look at it: ignore that instead of stopping
+ignore = c.CFUNCTYPE(c.c_int, ptr, ptr)(lambda d, e: 0)
+x.XSetErrorHandler(ignore)
+
+dpy = x.XOpenDisplay(None)
+if not dpy:
+    sys.exit(1)
+
+
+def find_bar():
+    a, b, kids, n = xid(), xid(), c.POINTER(xid)(), c.c_uint()
+    x.XQueryTree(dpy, x.XDefaultRootWindow(dpy), c.byref(a), c.byref(b), c.byref(kids), c.byref(n))
+    found = None
+    for i in range(n.value):
+        name = c.c_char_p()
+        if x.XFetchName(dpy, kids[i], c.byref(name)) and name.value == b"bar":
+            found = kids[i]
+        if name:
+            x.XFree(name)
+    if n.value:
+        x.XFree(kids)
+    return found
+
+
+for _ in range(50):         # wait up to 10 s for the bar (and for an old one to go away)
+    time.sleep(0.2)
+    bar = find_bar()
+    if bar:
+        break
+else:
+    sys.exit(1)
+
+INPUT_ONLY, RETAIN_PERMANENT = 2, 1
+strip = x.XCreateWindow(dpy, bar, 0, 0, width, height, 0, 0, INPUT_ONLY, None, 0, None)
+x.XDefineCursor(dpy, strip, xcursor.XcursorLibraryLoadCursor(dpy, b"pointer"))
+x.XMapWindow(dpy, strip)
+x.XSetCloseDownMode(dpy, RETAIN_PERMANENT)      # keep the window after this script exits
+x.XCloseDisplay(dpy)

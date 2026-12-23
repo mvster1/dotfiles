@@ -9,3 +9,6 @@ image/tiff=org.xfce.ristretto.desktop
 image/svg+xml=org.xfce.ristretto.desktop
 image/x-xpixmap=org.xfce.ristretto.desktop
 image/webp=org.xfce.ristretto.desktop
+x-scheme-handler/http=org.mozilla.firefox-esr.desktop
+x-scheme-handler/https=org.mozilla.firefox-esr.desktop
+text/html=org.mozilla.firefox-esr.desktop

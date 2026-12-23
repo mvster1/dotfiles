@@ -23,8 +23,10 @@ fastfetch
 feh
 firefox-esr
 flameshot
+font-dejavu
 font-hack
 font-nerd-fonts-symbols
+font-noto-cjk
 font-noto-emoji
 font-noto-symbols
 fontconfig
@@ -47,6 +49,7 @@ mesa-dri-gallium
 mesa-vulkan-intel
 ncspot
 neovim
+nicotine-plus@testing
 ntfs-3g
 openssh
 openssl
@@ -61,6 +64,7 @@ python3
 ripgrep
 ristretto
 rofi
+ruff
 setxkbmap
 slock
 sof-firmware
@@ -76,6 +80,7 @@ wpa_supplicant
 xclip
 xf86-input-libinput
 xinit
+xinput
 xorg-server
 xsetroot
 xsettingsd

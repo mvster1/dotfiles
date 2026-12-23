@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Playlist link
+Comment=Copy the link of a Spotify playlist
+Exec=/home/f9c6d9/vault/scripts/playlist-link
+Icon=ncspot
+Terminal=false
+Categories=Settings;
+Keywords=spotify;ncs;ncspot;share;

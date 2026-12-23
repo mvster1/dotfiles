@@ -48,6 +48,9 @@ if ! grep -q '^[^#].*/community' $repos; then
 	main=$(grep -m1 '^http.*/main' $repos) || die "no online repository in $repos"
 	echo "${main%/main}/community" >> $repos
 fi
+# only for packages marked @testing in packages.txt; nothing else comes from there
+grep -q '^@testing ' $repos ||
+	echo "@testing http://dl-cdn.alpinelinux.org/alpine/edge/testing" >> $repos
 apk update || die "no internet connection"
 # shellcheck disable=SC2046
 if ! apk add $(cat "$repo/packages.txt"); then
@@ -142,6 +145,16 @@ say "oh-my-zsh"
 [ -d "$home/.oh-my-zsh" ] ||
 	as_user "git clone -q --depth 1 https://github.com/ohmyzsh/ohmyzsh.git ~/.oh-my-zsh" ||
 	warn "oh-my-zsh was not installed"
+
+say "Neovim"
+as_user "nvim --headless '+PlugInstall --sync' +qa" >/dev/null 2>&1 &&
+	[ -d "$home/.config/nvim/plugged/nvim-lspconfig" ] ||
+	warn "the Neovim plugins were not installed, run :PlugInstall in nvim"
+# ty checks Python code in Neovim
+[ -x "$home/.local/bin/ty" ] ||
+	as_user "python3 -m venv ~/.local/share/ty && ~/.local/share/ty/bin/pip install -q ty &&
+		mkdir -p ~/.local/bin && ln -sf ~/.local/share/ty/bin/ty ~/.local/bin/ty" ||
+	warn "ty was not installed (Neovim works without it)"
 
 say "Last.fm scrobbler"
 if [ ! -x "$home/.local/bin/mpris-scrobbler" ]; then

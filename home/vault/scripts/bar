@@ -2,7 +2,7 @@
 # bar: minimal lemonbar for bspwm. Started at login by bspwmrc.
 #
 #   left:  desktops  (highlighted = current, underlined = has windows, dim = empty);
-#          click one to go to it
+#          click one to go to it (bar-cursor shows the hand cursor there)
 #   right: brightness and volume (update instantly), battery with power mode
 #          ("+" = charging), date and time
 #          AT automatic, PS power saver, BL balanced, PR performance
@@ -16,7 +16,7 @@ height=26
 bg="#FF1D1F21"
 fg="#FFE0E0E0"
 dim="#FF6E6B6B"
-accent="#FF15ADB0"   # same as bspwm's focused border
+accent="#FFFFFFFF"   # current desktop, and the underline of desktops with windows
 alert="#FFE05555"
 low_battery=15
 font="-misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1"
@@ -109,7 +109,7 @@ render() {
 				name=${item#?}
 				case "$item" in [OoUuFf]*) left="$left%{A:$name:}" ;; *) continue ;; esac
 				case "$item" in
-				O*|U*) left="$left%{B$accent}%{F$bg}%{U$fg}%{+u} $name %{-u}%{F-}%{B-}" ;;
+				O*|U*) left="$left%{B$accent}%{F$bg}%{U$dim}%{+u} $name %{-u}%{F-}%{B-}" ;;
 				F*)    left="$left%{B$accent}%{F$bg} $name %{F-}%{B-}" ;;
 				o*)    left="$left%{U$accent}%{+u} $name %{-u}" ;;
 				u*)    left="$left%{F$alert}%{U$alert}%{+u} $name %{-u}%{F-}" ;;
@@ -133,6 +133,8 @@ feed() {
 	status 2>/dev/null
 	for p in $listeners; do pkill -P "$p"; kill "$p" 2>/dev/null; done
 }
+
+"${0%/*}/bar-cursor" "$height" >/dev/null 2>&1 &   # hand cursor over the desktops
 
 feed | render | lemonbar -p -n bar -g "x$height" -u 3 -f "$font" -B "$bg" -F "$fg" |
 	while read -r name; do bspc desktop -f "$name"; done   # lemonbar prints the clicked desktop

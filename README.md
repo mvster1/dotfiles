@@ -13,11 +13,13 @@ On anything else, read the scripts before running them.
 | Bar | lemonbar |
 | Launcher and menus | rofi |
 | Terminal and shell | alacritty, zsh with oh-my-zsh |
+| Editor | neovim with vim-plug; ruff and ty for Python |
 | Files and images | pcmanfm, ristretto |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
 | Cursor | Capitaine |
 | Clipboard | text and image history in rofi, kept in memory for the session |
 | Music | ncspot, with Last.fm through mpris-scrobbler (`ncs` starts both) |
+| File sharing | Nicotine+, the only package from Alpine's testing repository |
 | Lock | slock, when the screen turns off or the lid closes |
 | Power | TLP: balanced on battery, performance when plugged in, battery conservation on |
 | Swap | 4 GB compressed in RAM (zram), nothing on disk |
@@ -98,13 +100,14 @@ saves the files it replaces in `/root/dotfiles-backup-<date>`.
 Log in and type `x` to start the desktop. Then:
 
 - `gh auth login`, for GitHub
-- Firefox: add-ons, bookmarks and logins. To turn its animations off, open it once, close it and run
+- Firefox: add-ons, bookmarks and logins. For its settings (no animations, slower scrolling), open it once, close it and run
   `cp ~/vault/dotfiles/firefox/user.js ~/.config/mozilla/firefox/*.default-release/`
 - `ncs`, to log in to Spotify. For Last.fm, run `mpris-scrobbler-signon token lastfm`, approve it in
   the browser, then `mpris-scrobbler-signon session lastfm`
 - **TV panel**: it is in a separate private repository. Clone it to `~/vault/tv-control`, run
   `ln -s ~/vault/tv-control/tv ~/.local/bin/tv` and restore `~/.ssh/tv` and `~/.ssh/config`
 - `bt`, to pair Bluetooth devices
+- Nicotine+: log in and choose the folders to share
 - restore personal files from a backup
 
 Passwords, keys, saved Wi-Fi networks and browser data are not in this repository.
@@ -114,7 +117,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | Keys | Action |
 |---|---|
 | `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **Clipboard**, **TV panel**, **Wi-Fi**, **USB drives**, **Power menu** and **Toggle light/dark mode** |
+| `alt + e` | launcher, also opens **Clipboard**, **Playlist link**, **TV panel**, **Wi-Fi**, **USB drives**, **Power menu** and **Toggle light/dark mode** |
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
 | `alt + F2` | screenshot |

@@ -8,3 +8,7 @@ size=7.1
 
 [general]
 import = ["~/.config/alacritty/theme.toml"]
+
+# lines per scroll step (default 3)
+[scrolling]
+multiplier = 2

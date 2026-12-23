@@ -12,7 +12,8 @@ set -eu
 cd "$(dirname "$0")"
 [ "$(id -u)" != 0 ] || { echo "run this as your normal user" >&2; exit 1; }
 
-sort -u /etc/apk/world > packages.txt
+# the scripts need python3, even when it is only installed because of other packages
+{ cat /etc/apk/world; echo python3; } | sort -u > packages.txt
 for level in sysinit boot default shutdown; do
 	for svc in /etc/runlevels/"$level"/*; do echo "$level ${svc##*/}"; done
 done > services.txt

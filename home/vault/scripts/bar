@@ -3,10 +3,15 @@
 #
 #   left:  desktops  (highlighted = current, underlined = has windows, dim = empty);
 #          click one to go to it
-#   right: CPU usage and temperature, memory in use, SSD temperature, disk
-#          space in use (every 2 seconds; temperatures turn red when high), brightness and volume (update
-#          instantly), battery with power mode ("+" = charging), conservation
-#          on/off, date and time
+#   right: groups divided by a dim line:
+#            CPU usage and temperature, memory in use
+#            SSD temperature, disk space in use
+#            brightness
+#            volume and microphone
+#            battery with power mode ("+" = charging), conservation on/off
+#            date and time
+#          Readings refresh every 2 seconds (temperatures turn red when high);
+#          brightness, volume and microphone update instantly.
 #          AT automatic, PS power saver, BL balanced, PR performance
 #
 # Do not start it from bspwmrc on "bspc wm -r": replacing the bar while bspwm
@@ -52,17 +57,22 @@ brightness() {
 	done
 }
 
-# prints "V<volume>" at start and whenever it changes
+# prints "V<volume>" and "C<microphone>" at start and whenever they change
 volume() {
 	# the loop is for when the sound server starts late or restarts
 	while :; do
 		{ echo; exec pactl subscribe 2>/dev/null; } | while read -r line; do
-			case "$line" in ""|*" on sink #"*|*" on server"*) ;; *) continue ;; esac
+			case "$line" in ""|*" on sink #"*|*" on source #"*|*" on server"*) ;; *) continue ;; esac
 			vol=$(pamixer --get-volume-human 2>/dev/null)
 			case "$vol" in
 				muted) echo "V%{F$dim}VOL mute%{F-}" ;;
 				*%) echo "VVOL $vol%" ;;
 				*) echo V ;;
+			esac
+			case "$(pamixer --default-source --get-mute 2>/dev/null)" in
+				true) echo "C%{F$dim}MIC mute%{F-}" ;;
+				false) echo "CMIC on" ;;
+				*) echo C ;;
 			esac
 		done
 		sleep 2
@@ -107,10 +117,11 @@ stats() {
 		read_temp "$cpu_sensor" $hot_cpu
 		out="CPU $cpu%%$temp  MEM $mem"
 		read_temp "$ssd_sensor" $hot_ssd
-		[ -n "$temp" ] && out="$out  SSD$temp"
+		storage=""
+		[ -n "$temp" ] && storage="SSD$temp  "
 		# root filesystem used/total, in GiB like "df -h"
 		disk=$(df -Pk / | awk 'NR==2 {printf "%.1f/%.1fG", $3/1048576, $2/1048576}')
-		out="$out  DISK $disk"
+		out="$out$sep${storage}DISK $disk"
 		echo "M$out" || return
 		sleep 2
 	done
@@ -149,20 +160,27 @@ status() {
 			*"[Long_Life]"*) bat="$bat${bat:+  }CONS on" ;;
 			?*) bat="$bat${bat:+  }CONS off" ;;
 		esac
-		echo "S$bat${bat:+$sep}$(date '+%d/%m/%Y  %H:%M')" || return
+		# weekday in Portuguese, picked by number (1 = Monday) so the locale does not matter
+		now=$(date '+%u %d/%m/%Y  %H:%M')
+		case "${now%% *}" in
+			1) day=Seg ;; 2) day=Ter ;; 3) day=Qua ;; 4) day=Qui ;;
+			5) day=Sex ;; 6) day=Sáb ;; 7) day=Dom ;;
+		esac
+		echo "S$bat${bat:+$sep}$day ${now#* }" || return
 		sleep 5
 	done
 }
 
 render() {
 	set -f
-	left="" right="" sys="" bri="" vol=""
+	left="" right="" sys="" bri="" vol="" mic=""
 	while read -r line; do
 		case "$line" in
 		S*) right=${line#S} ;;
 		M*) sys=${line#M} ;;
 		L*) bri=${line#L} ;;
 		V*) vol=${line#V} ;;
+		C*) mic=${line#C} ;;
 		W*)
 			left="" IFS=:
 			for item in ${line#W}; do
@@ -179,8 +197,8 @@ render() {
 			done
 			unset IFS ;;
 		esac
-		ctl="$bri${bri:+${vol:+  }}$vol"
-		printf '%s\n' "%{l}$left%{r}$sys${sys:+$sep}$ctl${ctl:+$sep}$right  " || exit
+		audio="$vol${vol:+${mic:+  }}$mic"
+		printf '%s\n' "%{l}$left%{r}$sys${sys:+$sep}$bri${bri:+$sep}$audio${audio:+$sep}$right  " || exit
 	done
 }
 

@@ -1,0 +1,8 @@
+#!/bin/sh
+# screenshot: flameshot gui with the bar hidden, so the bar is not in the capture
+# and does not stay on top of the selection. Needs the package: xdotool
+id=$(xdotool search --onlyvisible --name '^bar$' 2>/dev/null | head -1)
+[ -n "$id" ] && xdotool windowunmap "$id" && sleep 0.2
+flameshot gui
+[ -n "$id" ] && xdotool windowmap "$id"
+exit 0

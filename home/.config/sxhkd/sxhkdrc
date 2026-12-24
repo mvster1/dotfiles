@@ -14,8 +14,8 @@ super + e
 super + v
 	~/vault/scripts/clipboard
 
-alt + @F2
-	flameshot gui
+alt + apostrophe
+	~/vault/scripts/screenshot
 
 # make sxhkd reload its configuration files:
 control + alt + Escape
@@ -116,4 +116,17 @@ XF86MonBrightnessUp
 	brightnessctl set +5%
 XF86MonBrightnessDown
 	brightnessctl set 5%-
-
+    
+alt + @F3
+	pamixer -i 5
+alt + @F2
+	pamixer -d 5
+alt + @F1
+	pamixer -t
+alt + @F4
+	pamixer --default-source -t
+alt + @F6
+	brightnessctl set +5%
+alt + @F5
+	brightnessctl set 5%-
+ 

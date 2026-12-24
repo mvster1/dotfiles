@@ -14,8 +14,8 @@ SAVEHIST=5000
 
 export ZSH="$HOME/.oh-my-zsh"
 
-# ZSH_THEME="robbyrussell"
-ZSH_THEME="bira"
+ZSH_THEME="robbyrussell"
+# ZSH_THEME="bira"
 
 plugins=(git)
 

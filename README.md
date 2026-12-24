@@ -127,7 +127,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **Bluetooth**, **USB drives**, **Power menu**, **Webcam**, **Toggle light mode** (or **Toggle dark mode**) and **Disable picom** (or **Enable picom**) |
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
-| `alt + F2` | screenshot |
+| `alt + '` | screenshot (the bar is hidden while selecting) |
 | `alt + q` | close window |
 | `alt + tab` | last used window; hold `alt` and keep tapping `tab` for the others (`shift`: backwards) |
 | `alt + j` / `alt + k` | previous / next desktop |

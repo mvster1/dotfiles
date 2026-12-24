@@ -12,7 +12,7 @@
 # Do not start it from bspwmrc on "bspc wm -r": replacing the bar while bspwm
 # restarts can kill bspwm. After editing, restart it by hand with:
 #   setsid ~/vault/scripts/bar >/dev/null 2>&1 &
-# Needs the package: lemonbar (bitmap fonts only, so Hack does not work here)
+# Needs the packages: lemonbar (bitmap fonts only, so Hack does not work here), xdotool
 
 height=26
 bg="#FF1D1F21"
@@ -181,6 +181,22 @@ render() {
 	done
 }
 
+# hides the bar while a window is fullscreen on the focused desktop (it would sit
+# over the window), and shows it again when that ends. Needs the package: xdotool
+fullscreen() {
+	command -v xdotool >/dev/null || return
+	visible() { [ -n "$(xdotool search --onlyvisible --name '^bar$' 2>/dev/null)" ]; }
+	{ echo; exec bspc subscribe node_state node_add node_remove desktop_focus; } | while read -r _; do
+		id=$(xdotool search --name '^bar$' 2>/dev/null | head -1)
+		[ -n "$id" ] || continue
+		if bspc query -N -d focused -n .fullscreen >/dev/null 2>&1; then
+			visible && xdotool windowunmap "$id"
+		else
+			visible || xdotool windowmap "$id"
+		fi
+	done
+}
+
 # status notices within 5 seconds that the bar is gone; then stop the listeners,
 # which would otherwise wait for the next change
 feed() {
@@ -188,6 +204,7 @@ feed() {
 	brightness & listeners=$!
 	volume & listeners="$listeners $!"
 	stats & listeners="$listeners $!"
+	fullscreen & listeners="$listeners $!"
 	trap "" PIPE
 	status 2>/dev/null
 	for p in $listeners; do pkill -P "$p"; kill "$p" 2>/dev/null; done

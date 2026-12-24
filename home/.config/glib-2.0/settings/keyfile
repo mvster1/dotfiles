@@ -28,8 +28,8 @@ view-type='list'
 session=['1;;+']
 
 [org/xfce/mousepad/state/window]
-width=894
-height=1138
+width=1920
+height=1174
 maximized=false
 fullscreen=false
 
@@ -39,3 +39,7 @@ session-restore='always'
 [org/xfce/mousepad/preferences/view]
 font-name='Monospace 14'
 use-default-monospace-font=false
+word-wrap=true
+show-whitespace=false
+show-line-numbers=false
+highlight-current-line=false

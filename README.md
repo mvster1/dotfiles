@@ -10,11 +10,12 @@ On anything else, read the scripts before running them.
 | | |
 |---|---|
 | Window manager | bspwm, sxhkd, picom (can be turned off in the launcher) |
-| Bar | lemonbar, with CPU, memory and temperatures |
+| Bar | lemonbar, with CPU, memory, temperatures and disk space |
 | Launcher and menus | rofi |
 | Terminal and shell | alacritty, zsh with oh-my-zsh |
 | Editor | neovim with vim-plug; ruff and ty for Python |
-| Files and images | pcmanfm, feh |
+| Files and images | pcmanfm (right-click to compress or extract, with bsdtar), feh |
+| Text files | mousepad |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
 | Cursor | Capitaine |
 | Clipboard | text and image history in rofi, kept in memory for the session |
@@ -127,7 +128,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **Bluetooth**, **USB drives**, **Power menu**, **Webcam**, **Toggle light mode** (or **Toggle dark mode**) and **Disable picom** (or **Enable picom**) |
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
-| `alt + '` | screenshot (the bar is hidden while selecting) |
+| `alt + '` | screenshot |
 | `alt + q` | close window |
 | `alt + tab` | last used window; hold `alt` and keep tapping `tab` for the others (`shift`: backwards) |
 | `alt + j` / `alt + k` | previous / next desktop |

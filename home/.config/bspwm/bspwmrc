@@ -1,6 +1,6 @@
 #!/bin/sh
 
-feh --no-fehbg --bg-fill $HOME/vault/wallpapers/sky.jpg # defining wallpaper
+feh --no-fehbg --bg-fill $HOME/vault/wallpapers/sky-salem-1920x1200.png # defining wallpaper
 xsetroot -cursor_name left_ptr # arrow on the empty desktop (theme: ~/.local/share/icons/default)
 
 setxkbmap -model abnt2 -layout br -variant abnt2

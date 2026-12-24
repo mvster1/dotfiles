@@ -15,7 +15,7 @@ super + v
 	~/vault/scripts/clipboard
 
 alt + apostrophe
-	~/vault/scripts/screenshot
+	flameshot gui
 
 # make sxhkd reload its configuration files:
 control + alt + Escape

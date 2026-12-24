@@ -43,6 +43,8 @@ export PATH="$HOME/.local/bin:$PATH"
 # copy a file's contents to the clipboard: copy <filename>
 alias copy="xclip -selection clipboard -in"
 
+alias uptime="fastfetch | grep 'Uptime'"
+
 # copy a file's full path to the clipboard: cppath <filename>
 cppath() {
 	[[ -e $1 ]] || { print -u2 "cppath: no such file: $1"; return 1; }

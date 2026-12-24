@@ -1,0 +1,41 @@
+#!/bin/sh
+# Used by PCManFM's right-click actions.
+#   pcman-archive zip|7z|tar.gz FILE...   compress next to the files
+#   pcman-archive extract ARCHIVE...      extract into a new folder per archive
+BSDTAR=${BSDTAR:-bsdtar}
+
+fail() {
+    echo "$1" >&2
+    command -v notify-send >/dev/null && notify-send "Archive failed" "$1"
+    exit 1
+}
+
+# First name of the form BASE[ (n)]EXT that does not exist yet.
+free() {
+    p="$1$2"; n=2
+    while [ -e "$p" ]; do p="$1 ($n)$2"; n=$((n+1)); done
+    printf '%s' "$p"
+}
+
+command -v "$BSDTAR" >/dev/null || fail "bsdtar is missing: install libarchive-tools"
+mode=$1; shift
+[ $# -gt 0 ] || exit 0
+
+if [ "$mode" = extract ]; then
+    for a; do
+        base=${a%.*}; base=${base%.tar}
+        out=$(free "$base" "")
+        mkdir "$out" || fail "cannot create $out"
+        "$BSDTAR" -xf "$a" -C "$out" || { rmdir "$out" 2>/dev/null; fail "could not extract $a"; }
+    done
+else
+    dir=$(dirname "$1")
+    if [ $# -eq 1 ]; then name=$(basename "$1"); else name=archive; fi
+    out=$(free "$dir/$name" ".$mode")
+    for f; do
+        b=$(basename "$f")
+        case $b in @*|-*) b=./$b ;; esac
+        set -- "$@" "$b"; shift
+    done
+    "$BSDTAR" -a -cf "$out" -C "$dir" "$@" || { rm -f "$out"; fail "could not create $out"; }
+fi

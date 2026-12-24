@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Action
+Name=To .7z
+TargetContext=false
+Profiles=default;
+
+[X-Action-Profile default]
+Exec=/home/f9c6d9/.local/bin/pcman-archive 7z %F
+MimeTypes=all/all;

@@ -4,6 +4,7 @@ adw-gtk3
 alacritty
 alpine-base
 alsa-utils
+aria2
 bash
 bluetuith
 bluez
@@ -43,6 +44,7 @@ intel-media-driver
 iw
 json-c
 lemonbar
+libarchive-tools
 libcurl
 libevent
 libgcc

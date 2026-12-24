@@ -3,8 +3,8 @@
 #
 #   left:  desktops  (highlighted = current, underlined = has windows, dim = empty);
 #          click one to go to it
-#   right: CPU usage and temperature, memory in use, SSD temperature (every 2
-#          seconds; temperatures turn red when high), brightness and volume (update
+#   right: CPU usage and temperature, memory in use, SSD temperature, disk
+#          space in use (every 2 seconds; temperatures turn red when high), brightness and volume (update
 #          instantly), battery with power mode ("+" = charging), conservation
 #          on/off, date and time
 #          AT automatic, PS power saver, BL balanced, PR performance
@@ -108,6 +108,9 @@ stats() {
 		out="CPU $cpu%%$temp  MEM $mem"
 		read_temp "$ssd_sensor" $hot_ssd
 		[ -n "$temp" ] && out="$out  SSD$temp"
+		# root filesystem used/total, in GiB like "df -h"
+		disk=$(df -Pk / | awk 'NR==2 {printf "%.1f/%.1fG", $3/1048576, $2/1048576}')
+		out="$out  DISK $disk"
 		echo "M$out" || return
 		sleep 2
 	done

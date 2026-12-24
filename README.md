@@ -14,7 +14,7 @@ On anything else, read the scripts before running them.
 | Launcher and menus | rofi |
 | Terminal and shell | alacritty, zsh with oh-my-zsh |
 | Editor | neovim with vim-plug; ruff and ty for Python |
-| Files and images | pcmanfm (right-click to compress or extract, with bsdtar), feh |
+| Files and images | pcmanfm (right-click to compress or extract, with xarchiver), feh |
 | Text files | mousepad |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
 | Cursor | Capitaine |

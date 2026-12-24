@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Action
-Name=To .tar.gz
-TargetContext=false
-Profiles=default;
-
-[X-Action-Profile default]
-Exec=/home/f9c6d9/.local/bin/pcman-archive tar.gz %F
-MimeTypes=all/all;

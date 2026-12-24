@@ -1,3 +1,4 @@
+7zip
 acpi
 acpid
 adw-gtk3
@@ -89,6 +90,7 @@ vulkan-loader
 wireless-regdb
 wireplumber
 wpa_supplicant
+xarchiver
 xclip
 xdotool
 xf86-input-libinput
@@ -97,5 +99,6 @@ xinput
 xorg-server
 xsetroot
 xsettingsd
+zip
 zram-init
 zsh

@@ -101,6 +101,13 @@ saves the files it replaces in `/root/dotfiles-backup-<date>`.
 Log in and type `x` to start the desktop. Then:
 
 - `gh auth login`, for GitHub
+- so git can commit in this repository:
+  ```sh
+  cd ~/vault/dotfiles
+  git config user.name mvster1
+  git config user.email 146800336+mvster1@users.noreply.github.com
+  ```
+- Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`
 - Firefox: add-ons, bookmarks and logins. For its settings (no animations, slower scrolling), open it once, close it and run
   `cp ~/vault/dotfiles/firefox/user.js ~/.config/mozilla/firefox/*.default-release/`
 - `ncs`, to log in to Spotify. For Last.fm, run `mpris-scrobbler-signon token lastfm`, approve it in

@@ -1,6 +1,10 @@
 #!/bin/sh
-# Run ncspot with mpris-scrobbler alongside it; stop the scrobbler on exit.
+# Run ncspot with mpris-scrobbler alongside it; stop the scrobbler on exit,
+# also when the terminal window is closed.
 mpris-scrobbler >/dev/null 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null' EXIT
-ncspot "$@"
+trap 'exit 1' HUP INT TERM
+# the usual cache folder is in /tmp: keep the library and login across reboots,
+# so Spotify is not asked for everything again (it limits the requests)
+XDG_CACHE_HOME="$HOME/.cache" ncspot "$@"

@@ -27,6 +27,8 @@ rofi_colors="$config/rofi/colors.rasi"
 glow_conf="$config/glow/glow.yml"
 state_dir="${XDG_STATE_HOME:-$HOME/.local/state}"
 state="$state_dir/theme-mode"
+apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+entry="$apps/theme-toggle.desktop"
 
 fail() {
 	echo "theme-toggle: $1" >&2
@@ -48,6 +50,23 @@ set_borders() {
 	[ "$1" = light ] && focused="#000000" normal="#FFFFFF" || focused="#FFFFFF" normal="#000000"
 	bspc config focused_border_color "$focused" 2>/dev/null
 	bspc config normal_border_color "$normal" 2>/dev/null
+}
+
+# rofi shows this name, so it always says what picking it will do
+write_entry() {
+	[ "$1" = light ] && other=dark || other=light
+	mkdir -p "$apps" && cat > "$entry.new" <<EOF && mv "$entry.new" "$entry"
+[Desktop Entry]
+# written by theme-toggle, do not edit
+Type=Application
+Name=Toggle $other mode
+Comment=Switch the desktop theme between light and dark
+Exec=$HOME/vault/scripts/theme-toggle
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;
+Keywords=theme;dark;light;mode;
+EOF
 }
 
 case "${1:-toggle}" in
@@ -148,6 +167,7 @@ mkdir -p "$HOME/.claude/themes" &&
 	printf '{"name": "Desktop", "base": "%s"}\n' "$mode" > "$HOME/.claude/themes/desktop.json"
 
 echo "$mode" > "$state" || fail "cannot save the current mode"
+write_entry "$mode" || fail "cannot update the rofi entry"
 set_borders "$mode"
 
 # Reload any running xsettingsd (other displays), then start one for this display.

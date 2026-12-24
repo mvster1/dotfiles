@@ -23,6 +23,7 @@ find home etc usr -type f | while read -r f; do
 		# rewritten by theme-toggle on every switch
 		home/.config/alacritty/theme.toml|home/.config/rofi/colors.rasi) continue ;;
 		home/.config/xsettingsd/xsettingsd.conf) continue ;;
+		home/.local/share/applications/theme-toggle.desktop) continue ;;
 		home/*) live=$HOME/${f#home/} ;;
 		# kept by hand: only root can read the doas rules
 		etc/doas.d/*) continue ;;

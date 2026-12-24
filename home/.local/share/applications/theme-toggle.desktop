@@ -1,6 +1,7 @@
 [Desktop Entry]
+# written by theme-toggle, do not edit
 Type=Application
-Name=Toggle light/dark mode
+Name=Toggle light mode
 Comment=Switch the desktop theme between light and dark
 Exec=/home/f9c6d9/vault/scripts/theme-toggle
 Icon=preferences-desktop-theme

@@ -1,5 +1,5 @@
 [org/gtk/settings/file-chooser]
-window-position=(395, 186)
+window-position=(396, 187)
 window-size=(1124, 822)
 date-format='regular'
 location-mode='path-bar'
@@ -23,3 +23,19 @@ sort-directories-first=true
 sort-order='ascending'
 type-format='category'
 view-type='list'
+
+[org/xfce/mousepad/state/application]
+session=['1;;+']
+
+[org/xfce/mousepad/state/window]
+width=894
+height=1138
+maximized=false
+fullscreen=false
+
+[org/xfce/mousepad/preferences/file]
+session-restore='always'
+
+[org/xfce/mousepad/preferences/view]
+font-name='Monospace 14'
+use-default-monospace-font=false

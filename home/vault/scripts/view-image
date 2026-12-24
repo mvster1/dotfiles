@@ -1,0 +1,5 @@
+#!/bin/sh
+# view-image: open images in feh (used by ~/.local/share/applications/feh.desktop).
+# One image: the arrows go through its whole folder. Several: only those.
+[ $# -eq 1 ] && exec feh --start-at "$1"
+exec feh "$@"

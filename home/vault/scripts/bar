@@ -3,8 +3,10 @@
 #
 #   left:  desktops  (highlighted = current, underlined = has windows, dim = empty);
 #          click one to go to it
-#   right: brightness and volume (update instantly), battery with power mode
-#          ("+" = charging), conservation on/off, date and time
+#   right: CPU usage and temperature, memory in use, SSD temperature (every 2
+#          seconds; temperatures turn red when high), brightness and volume (update
+#          instantly), battery with power mode ("+" = charging), conservation
+#          on/off, date and time
 #          AT automatic, PS power saver, BL balanced, PR performance
 #
 # Do not start it from bspwmrc on "bspc wm -r": replacing the bar while bspwm
@@ -19,6 +21,10 @@ dim="#FF6E6B6B"
 accent="#FFFFFFFF"   # current desktop, and the underline of desktops with windows
 alert="#FFE05555"
 low_battery=15
+hot_cpu=85   # degrees C
+hot_ssd=70
+# two spaces inside a group of readings, a dim line between groups
+sep="  %{F$dim}|%{F-}  "
 font="-misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1"
 
 command -v lemonbar >/dev/null || { echo "bar: missing package: doas apk add lemonbar" >&2; exit 1; }
@@ -63,6 +69,50 @@ volume() {
 	done
 }
 
+# sets $temp to " 47°C" from a sensor file in millidegrees, red from $2 degrees up
+read_temp() {
+	temp=""
+	[ -r "$1" ] && read -r milli < "$1" 2>/dev/null || return
+	deg=$(( (milli + 500) / 1000 ))
+	temp=" $deg°C"
+	[ "$deg" -ge "$2" ] && temp="%{F$alert}$temp%{F-}"
+}
+
+# prints "M<cpu, memory and temperatures>" every 2 seconds
+stats() {
+	# hwmon numbers can change between boots, so find the sensors by name
+	cpu_sensor="" ssd_sensor=""
+	for h in /sys/class/hwmon/hwmon*; do
+		read -r name < "$h/name" || continue
+		case "$name" in
+			coretemp) cpu_sensor="$h/temp1_input" ;;   # whole package
+			nvme) ssd_sensor="$h/temp1_input" ;;
+		esac
+	done
+	prev_total=0 prev_idle=0
+	while :; do
+		# usage is the share of non-idle time since the previous reading
+		read -r _ user nice system idle iowait irq softirq steal _ < /proc/stat
+		total=$((user + nice + system + idle + iowait + irq + softirq + steal))
+		idle=$((idle + iowait))
+		dt=$((total - prev_total)) di=$((idle - prev_idle))
+		cpu=0
+		[ $dt -gt 0 ] && cpu=$(( (100 * (dt - di) + dt / 2) / dt ))
+		prev_total=$total prev_idle=$idle
+
+		# used/total, counted like "free -h": used leaves out buffers and cache
+		mem=$(awk '/^MemTotal:/ {t=$2} /^(MemFree|Buffers|Cached|SReclaimable):/ {f+=$2}
+			END {printf "%.1f/%.1fG", (t-f)/1048576, t/1048576}' /proc/meminfo)
+
+		read_temp "$cpu_sensor" $hot_cpu
+		out="CPU $cpu%%$temp  MEM $mem"
+		read_temp "$ssd_sensor" $hot_ssd
+		[ -n "$temp" ] && out="$out  SSD$temp"
+		echo "M$out" || return
+		sleep 2
+	done
+}
+
 # prints the TLP mode picked in power-menu, or nothing if TLP is not running
 power_mode() {
 	manual="" last=""
@@ -88,27 +138,28 @@ status() {
 			[ "$st" = Charging ] && plus="+" || plus=""
 			color=$fg
 			[ "$st" = Discharging ] && [ "$cap" -le "$low_battery" ] && color=$alert
-			bat="$bat%{F$color}BAT$mode $cap%%$plus%{F-}   "
+			bat="$bat${bat:+  }%{F$color}BAT$mode $cap%%$plus%{F-}"
 		done
 		types=""
 		[ -r /sys/class/power_supply/BAT0/charge_types ] && read -r types < /sys/class/power_supply/BAT0/charge_types
 		case "$types" in
-			*"[Long_Life]"*) bat="${bat}CONS on   " ;;
-			?*) bat="${bat}CONS off   " ;;
+			*"[Long_Life]"*) bat="$bat${bat:+  }CONS on" ;;
+			?*) bat="$bat${bat:+  }CONS off" ;;
 		esac
-		echo "S$bat$(date '+%a %d %b  %H:%M')" || return
+		echo "S$bat${bat:+$sep}$(date '+%d/%m/%Y  %H:%M')" || return
 		sleep 5
 	done
 }
 
 render() {
 	set -f
-	left="" right="" bri="" vol=""
+	left="" right="" sys="" bri="" vol=""
 	while read -r line; do
 		case "$line" in
 		S*) right=${line#S} ;;
-		L*) bri="${line#L}   " ;;
-		V*) vol=${line#V}; vol="${vol:+$vol   }" ;;
+		M*) sys=${line#M} ;;
+		L*) bri=${line#L} ;;
+		V*) vol=${line#V} ;;
 		W*)
 			left="" IFS=:
 			for item in ${line#W}; do
@@ -125,7 +176,8 @@ render() {
 			done
 			unset IFS ;;
 		esac
-		printf '%s\n' "%{l}$left%{r}$bri$vol$right  " || exit
+		ctl="$bri${bri:+${vol:+  }}$vol"
+		printf '%s\n' "%{l}$left%{r}$sys${sys:+$sep}$ctl${ctl:+$sep}$right  " || exit
 	done
 }
 
@@ -135,6 +187,7 @@ feed() {
 	desktops &
 	brightness & listeners=$!
 	volume & listeners="$listeners $!"
+	stats & listeners="$listeners $!"
 	trap "" PIPE
 	status 2>/dev/null
 	for p in $listeners; do pkill -P "$p"; kill "$p" 2>/dev/null; done

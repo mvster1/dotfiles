@@ -10,11 +10,11 @@ On anything else, read the scripts before running them.
 | | |
 |---|---|
 | Window manager | bspwm, sxhkd, picom (can be turned off in the launcher) |
-| Bar | lemonbar |
+| Bar | lemonbar, with CPU, memory and temperatures |
 | Launcher and menus | rofi |
 | Terminal and shell | alacritty, zsh with oh-my-zsh |
 | Editor | neovim with vim-plug; ruff and ty for Python |
-| Files and images | pcmanfm, ristretto, feh |
+| Files and images | pcmanfm, feh |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
 | Cursor | Capitaine |
 | Clipboard | text and image history in rofi, kept in memory for the session |

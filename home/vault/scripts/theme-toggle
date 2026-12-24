@@ -11,10 +11,13 @@
 # xsettingsd tells running GTK apps (Firefox, pcmanfm) about the new theme.
 # Alacritty reloads by itself when its colour file changes.
 # rofi reads its colours each time it opens.
-# Needs the packages: xsettingsd adw-gtk3
+# Claude Code (theme "custom:desktop") reloads ~/.claude/themes/desktop.json.
+# Needs the packages: xsettingsd adw-gtk3 faenza-icon-theme
 
 light_theme="adw-gtk3"
 dark_theme="adw-gtk3-dark"
+light_icons="Faenza"
+dark_icons="Faenza-Dark-Folders"
 default_mode="dark"
 
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -59,9 +62,10 @@ esac
 command -v xsettingsd >/dev/null || fail "missing package: doas apk add xsettingsd adw-gtk3"
 
 [ "$mode" = light ] && theme=$light_theme || theme=$dark_theme
+[ "$mode" = light ] && icons=$light_icons || icons=$dark_icons
 mkdir -p "$config/xsettingsd" "$config/alacritty" "$config/rofi" "$state_dir" || fail "cannot create config folders"
 
-printf 'Net/ThemeName "%s"\n' "$theme" > "$xs_conf" || fail "cannot write $xs_conf"
+printf 'Net/ThemeName "%s"\nNet/IconThemeName "%s"\n' "$theme" "$icons" > "$xs_conf" || fail "cannot write $xs_conf"
 
 if [ "$mode" = light ]; then
 	cat > "$alacritty_colors" <<'COLORS'
@@ -138,6 +142,10 @@ if [ -f "$glow_conf" ]; then
 else
 	mkdir -p "${glow_conf%/*}" && printf 'style: "%s"\nwidth: 80\n' "$mode" > "$glow_conf"
 fi
+
+# Claude Code reloads its custom theme files while running
+mkdir -p "$HOME/.claude/themes" &&
+	printf '{"name": "Desktop", "base": "%s"}\n' "$mode" > "$HOME/.claude/themes/desktop.json"
 
 echo "$mode" > "$state" || fail "cannot save the current mode"
 set_borders "$mode"

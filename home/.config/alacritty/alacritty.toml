@@ -14,7 +14,7 @@ import = ["~/.config/alacritty/theme.toml"]
 multiplier = 1
 
 [cursor]
-style = {shape = "Beam", blinking = "on"}
+style = {shape = "Block", blinking = "on"}
 
 [window]
 padding = { x = 10, y = 10 }

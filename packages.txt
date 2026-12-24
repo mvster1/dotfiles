@@ -19,6 +19,8 @@ dosfstools
 e2fsprogs
 efibootmgr
 eudev
+exiftool
+faenza-icon-theme
 fastfetch
 feh
 ffplay
@@ -50,6 +52,7 @@ linux-firmware-intel
 linux-lts
 mesa-dri-gallium
 mesa-vulkan-intel
+mousepad
 mpv
 neovim
 nicotine-plus@testing
@@ -67,8 +70,8 @@ pipewire-spa-bluez
 polkit
 py3-requests
 python3
+qbittorrent
 ripgrep
-ristretto
 rofi
 rtkit
 ruff

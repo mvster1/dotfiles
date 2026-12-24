@@ -33,6 +33,10 @@ alt + q
 alt + u
 	bspc node -s next.local.!hidden.window
 
+# move node to the left/bottom/top/right of its neighbor
+control + alt + {h,j,k,l}
+	id=$(bspc query -N -n); b=$(bspc query -N -n @brother) && bspc node $b -p {west,south,north,east} && bspc node $id -n $b
+
 # kill app & window
 super + alt + k
 	bspc node -k

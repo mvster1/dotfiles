@@ -14,7 +14,8 @@ SAVEHIST=5000
 
 export ZSH="$HOME/.oh-my-zsh"
 
-ZSH_THEME="robbyrussell"
+# ZSH_THEME="robbyrussell"
+ZSH_THEME="bira"
 
 plugins=(git)
 
@@ -34,6 +35,8 @@ alias btoff="doas rc-service --ifstarted bluetooth stop"
 alias vi=nvim
 alias v=nvim
 alias vim=nvim
+alias spotify=spotatui
+alias getcover="python /home/f9c6d9/vault/projects/py-cover-fetcher/main.py"
 
 export PATH="$HOME/.local/bin:$PATH"
 

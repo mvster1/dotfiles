@@ -1,6 +1,6 @@
 #!/bin/sh
 
-feh --no-fehbg --bg-fill $HOME/vault/wallpapers/sky.jpg # defining wallpaper
+feh --no-fehbg --bg-fill $HOME/vault/wallpapers/sizz2.jpeg # defining wallpaper
 xsetroot -cursor_name left_ptr # arrow on the empty desktop (theme: ~/.local/share/icons/default)
 
 setxkbmap -model abnt2 -layout br -variant abnt2
@@ -13,7 +13,7 @@ bspc monitor eDP-1 -d 1 2 3 4 5 6 7 8 9 10
 # nodes config
 # for side in top right bottom left; do bspc config ${side}_monocle_padding -15; done # fixing the padding for the screen sizes
 bspc config border_width 2
-bspc config window_gap 14
+bspc config window_gap 16
 bspc config split_ratio 0.52
 bspc config borderless_monocle true
 bspc config gapless_monocle true

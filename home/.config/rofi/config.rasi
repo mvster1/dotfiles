@@ -10,4 +10,4 @@
 /* light or dark, written by theme-toggle */
 @import "colors.rasi"
 
-* { font: "Hack 11"; }
+* { font: "Hack 12"; }

@@ -15,3 +15,7 @@ multiplier = 1
 
 [cursor]
 style = {shape = "Beam", blinking = "on"}
+
+[window]
+padding = { x = 10, y = 10 }
+# dynamic_padding = true

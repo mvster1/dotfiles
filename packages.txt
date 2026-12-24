@@ -21,6 +21,7 @@ efibootmgr
 eudev
 fastfetch
 feh
+ffplay
 firefox-esr
 flameshot
 font-dejavu
@@ -32,8 +33,10 @@ font-noto-symbols
 fontconfig
 git
 github-cli
+glow@testing
 grub-efi
 grub-mount
+htop
 intel-media-driver
 iw
 json-c
@@ -47,6 +50,7 @@ linux-firmware-intel
 linux-lts
 mesa-dri-gallium
 mesa-vulkan-intel
+mpv
 ncspot
 neovim
 nicotine-plus@testing
@@ -58,13 +62,16 @@ pamixer
 pcmanfm
 picom
 pipewire
+pipewire-alsa
 pipewire-pulse
 pipewire-spa-bluez
+polkit
 py3-requests
 python3
 ripgrep
 ristretto
 rofi
+rtkit
 ruff
 setxkbmap
 slock

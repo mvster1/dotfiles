@@ -3,10 +3,12 @@
 #
 #   Automatic     balanced on battery, performance when plugged in
 #   manual modes  stay until Automatic is picked or the laptop reboots
-#   100% charge   conservation comes back by itself when you unplug
+#   conservation  on: stop charging early to spare the battery; off: charge to
+#                 100%. Stays as picked, also after a reboot.
 #
 # Needs the package: tlp
 # Settings:          /etc/tlp.d/10-laptop.conf
+# Conservation:      /usr/local/sbin/conservation (on|off, edits the settings)
 # Passwordless rule: /etc/doas.d/zz-power-menu.conf (only the commands used below)
 
 tlp=/usr/sbin/tlp
@@ -17,6 +19,7 @@ fail() { rofi -e "power-menu: $1"; exit 1; }
 [ -x "$tlp" ] || fail "TLP is not installed (doas apk add tlp)"
 
 act() { out=$(doas -n "$tlp" "$@" 2>&1) || fail "tlp $* failed: $out"; }
+conserve() { out=$(doas -n /usr/local/sbin/conservation "$1" 2>&1) || fail "conservation $1 failed: $out"; }
 
 # --- current state
 manual="" last=""
@@ -32,11 +35,11 @@ read -r now < /sys/firmware/acpi/platform_profile
 read -r cap < "$bat/capacity"
 read -r st < "$bat/status"
 
-limit="Charge to 100% this time"
+limit="Disable conservation"
 care="on"
 case "$(cat "$bat/charge_types")" in
 	*"[Long_Life]"*) ;;
-	*) limit="Turn conservation back on"; care="off" ;;
+	*) limit="Enable conservation"; care="off" ;;
 esac
 
 # --- menu
@@ -56,6 +59,6 @@ case "$pick" in
 	"Power saver"*) act power-saver ;;
 	"Balanced"*) act bat ;;
 	"Performance"*) act ac ;;
-	"Charge to 100%"*) act setcharge 0 0 ;;
-	"Turn conservation"*) act setcharge 0 1 ;;
+	"Disable conservation") conserve off ;;
+	"Enable conservation") conserve on ;;
 esac

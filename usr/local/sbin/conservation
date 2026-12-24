@@ -1,0 +1,13 @@
+#!/bin/sh
+# conservation on|off: battery conservation mode, kept across unplugs and reboots.
+# Run as root; power-menu calls it through doas.
+case "$1" in
+	on) value=1 ;;
+	off) value=0 ;;
+	*) echo "usage: conservation on|off" >&2; exit 2 ;;
+esac
+conf=/etc/tlp.d/10-laptop.conf
+grep -q '^STOP_CHARGE_THRESH_BAT0=' "$conf" || { echo "conservation: setting not found in $conf" >&2; exit 1; }
+sed -i "s/^STOP_CHARGE_THRESH_BAT0=.*/STOP_CHARGE_THRESH_BAT0=$value/" "$conf" || exit 1
+# changes only the charge limit, not the power mode
+exec /usr/sbin/tlp setcharge 0 "$value"

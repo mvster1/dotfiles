@@ -1,0 +1,77 @@
+#!/bin/sh
+# picom-toggle: turn picom on or off, now and for later logins and bspwm resets.
+#
+#   picom-toggle          swap to the other state (run by the rofi entry)
+#   picom-toggle on|off   force a state
+#   picom-toggle apply    re-apply the saved state (run by bspwmrc)
+#   picom-toggle status   print the saved state
+
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/picom/picom.conf"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}"
+state="$state_dir/picom-mode"
+apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+entry="$apps/picom-toggle.desktop"
+lock="${XDG_RUNTIME_DIR:-/tmp/runtime-$(id -u)}/picom.lock"
+uid=$(id -u)
+
+fail() {
+	exec 9>&-   # do not hold the lock while the message is on screen
+	echo "picom-toggle: $1" >&2
+	[ -t 2 ] || rofi -e "picom-toggle: $1" 2>/dev/null
+	exit 1
+}
+
+current() { [ "$(cat "$state" 2>/dev/null)" = off ] && echo off || echo on; }
+running() { pgrep -u "$uid" -x picom >/dev/null; }
+
+# always by force: picom has nothing to save. The loop normally ends at once;
+# it only makes sure picom is gone before anything else happens.
+stop() {
+	pkill -KILL -u "$uid" -x picom
+	i=0
+	while running; do
+		[ $i -ge 100 ] && fail "picom does not stop"
+		sleep 0.01
+		i=$((i + 1))
+	done
+}
+
+# a picom that is already running is left alone
+start() { running || picom --config "$conf" -b 9>&- || fail "picom did not start"; }
+
+# rofi shows this name, so it always says what picking it will do
+write_entry() {
+	[ "$1" = on ] && label="Disable picom" || label="Enable picom"
+	mkdir -p "$apps" && cat > "$entry.new" <<EOF && mv "$entry.new" "$entry"
+[Desktop Entry]
+# written by picom-toggle, do not edit
+Type=Application
+Name=$label
+Comment=Transparency, shadows and fades
+Exec=$HOME/vault/scripts/picom-toggle
+Icon=preferences-desktop
+Terminal=false
+Categories=Settings;
+Keywords=picom;compositor;transparency;shadows;
+EOF
+}
+
+case "${1:-toggle}" in
+	toggle|on|off|apply) ;;
+	status) current; exit 0 ;;
+	*) fail "unknown option '$1' (use: on, off, apply, status)" ;;
+esac
+
+# fast resets and toggles take turns
+exec 9>"$lock" || fail "cannot open $lock"
+flock 9
+
+case "${1:-toggle}" in
+	toggle) [ "$(current)" = on ] && mode=off || mode=on ;;
+	apply) mode=$(current) ;;
+	*) mode=$1 ;;
+esac
+
+if [ "$mode" = on ]; then start; else stop; fi
+mkdir -p "$state_dir" && echo "$mode" > "$state" || fail "cannot save the state"
+write_entry "$mode" || fail "cannot update the rofi entry"

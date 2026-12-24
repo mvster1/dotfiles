@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Webcam
+Comment=Webcam preview with ffplay
+Exec=ffplay -hide_banner -window_title Webcam -f v4l2 -fflags nobuffer -i /dev/video0 -vf hflip
+Icon=camera-web
+Terminal=false
+Categories=AudioVideo;Video;

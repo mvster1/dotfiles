@@ -9,7 +9,7 @@ On anything else, read the scripts before running them.
 
 | | |
 |---|---|
-| Window manager | bspwm, sxhkd, picom |
+| Window manager | bspwm, sxhkd, picom (can be turned off in the launcher) |
 | Bar | lemonbar |
 | Launcher and menus | rofi |
 | Terminal and shell | alacritty, zsh with oh-my-zsh |
@@ -19,9 +19,10 @@ On anything else, read the scripts before running them.
 | Cursor | Capitaine |
 | Clipboard | text and image history in rofi, kept in memory for the session |
 | Music | ncspot, with Last.fm through mpris-scrobbler (`ncs` starts both) |
-| File sharing | Nicotine+, the only package from Alpine's testing repository |
+| File sharing | Nicotine+ |
+| Markdown reader | glow |
 | Lock | slock, when the screen turns off or the lid closes |
-| Power | TLP: balanced on battery, performance when plugged in, battery conservation on |
+| Power | TLP: balanced on battery, performance when plugged in, battery conservation switchable in the power menu, shown on the bar |
 | Swap | 4 GB compressed in RAM (zram), nothing on disk |
 | Wi-Fi | wpa_supplicant with a rofi menu |
 | Bluetooth | off at startup; `bt` starts it and opens bluetuith, `btoff` stops it |
@@ -117,7 +118,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | Keys | Action |
 |---|---|
 | `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **USB drives**, **Power menu** and **Toggle light/dark mode** |
+| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **USB drives**, **Power menu**, **Webcam**, **Toggle light/dark mode** and **Disable picom** (or **Enable picom**) |
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
 | `alt + F2` | screenshot |
@@ -144,7 +145,7 @@ The rest is in [`sxhkdrc`](home/.config/sxhkd/sxhkdrc).
 | `etc/` | copied to `/etc` |
 | `scrobbler/` | builds the Last.fm scrobbler, with a fix |
 | `firefox/` | Firefox settings, copied by hand |
-| `usr/` | the helper that mounts USB drives, copied to `/usr/local/sbin` |
+| `usr/` | the helpers that mount USB drives and switch battery conservation, copied to `/usr/local/sbin` |
 
 ## Saving changes
 

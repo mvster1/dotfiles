@@ -37,5 +37,13 @@ alias vim=nvim
 
 export PATH="$HOME/.local/bin:$PATH"
 
-fastfetch
+# copy a file's contents to the clipboard: copy <filename>
+alias copy="xclip -selection clipboard -in"
 
+# copy a file's full path to the clipboard: cppath <filename>
+cppath() {
+	[[ -e $1 ]] || { print -u2 "cppath: no such file: $1"; return 1; }
+	print -rn -- ${1:a} | xclip -selection clipboard
+}
+
+free -h

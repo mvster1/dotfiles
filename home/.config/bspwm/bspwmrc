@@ -13,7 +13,7 @@ bspc monitor eDP-1 -d 1 2 3 4 5 6 7 8 9 10
 # nodes config
 # for side in top right bottom left; do bspc config ${side}_monocle_padding -15; done # fixing the padding for the screen sizes
 bspc config border_width 2
-bspc config window_gap 16
+bspc config window_gap 14
 bspc config split_ratio 0.52
 bspc config borderless_monocle true
 bspc config gapless_monocle true
@@ -25,9 +25,9 @@ bspc config right_padding 0
 bspc config bottom_padding 0
 bspc config left_padding 0
 
-# setting focused border color
-# bspc config focused_border_color "#FFFFFF"
-bspc config focused_border_color "#FF0000"
+# border colors follow light/dark mode
+"$HOME/vault/scripts/theme-toggle" borders
+# bspc config focused_border_color "#FF0000"
 # bspc config normal_border_color "#6e6b6b"
 # bspc config focused_border_color "#15adb0"
 # bspc config focused_border_color "#FFA500"
@@ -39,10 +39,12 @@ bspc rule -a feh state=floating center=on
 # programs that must start only once: $1 is 0 on login, non-zero after "bspc wm -r"
 if [ "${1:-0}" -eq 0 ]; then
 	sxhkd -c "$HOME/.config/sxhkd/sxhkdrc" &
-	picom --config "$HOME/.config/picom/picom.conf" -b
 	"$HOME/.config/bspwm/autolock" &
 	"$HOME/vault/scripts/theme-toggle" apply &
 	"$HOME/vault/scripts/bar" >/dev/null 2>&1 &
 	"$HOME/vault/scripts/battery-warning" >/dev/null 2>&1 &
 	"$HOME/vault/scripts/clipboard" watch >/dev/null 2>&1 &
 fi
+
+# start picom, unless it was disabled from rofi
+"$HOME/vault/scripts/picom-toggle" apply &

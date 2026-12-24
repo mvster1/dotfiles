@@ -2,9 +2,9 @@
 # bar: minimal lemonbar for bspwm. Started at login by bspwmrc.
 #
 #   left:  desktops  (highlighted = current, underlined = has windows, dim = empty);
-#          click one to go to it (bar-cursor shows the hand cursor there)
+#          click one to go to it
 #   right: brightness and volume (update instantly), battery with power mode
-#          ("+" = charging), date and time
+#          ("+" = charging), conservation on/off, date and time
 #          AT automatic, PS power saver, BL balanced, PR performance
 #
 # Do not start it from bspwmrc on "bspc wm -r": replacing the bar while bspwm
@@ -90,6 +90,12 @@ status() {
 			[ "$st" = Discharging ] && [ "$cap" -le "$low_battery" ] && color=$alert
 			bat="$bat%{F$color}BAT$mode $cap%%$plus%{F-}   "
 		done
+		types=""
+		[ -r /sys/class/power_supply/BAT0/charge_types ] && read -r types < /sys/class/power_supply/BAT0/charge_types
+		case "$types" in
+			*"[Long_Life]"*) bat="${bat}CONS on   " ;;
+			?*) bat="${bat}CONS off   " ;;
+		esac
 		echo "S$bat$(date '+%a %d %b  %H:%M')" || return
 		sleep 5
 	done
@@ -133,8 +139,6 @@ feed() {
 	status 2>/dev/null
 	for p in $listeners; do pkill -P "$p"; kill "$p" 2>/dev/null; done
 }
-
-"${0%/*}/bar-cursor" "$height" >/dev/null 2>&1 &   # hand cursor over the desktops
 
 feed | render | lemonbar -p -n bar -g "x$height" -u 3 -f "$font" -B "$bg" -F "$fg" |
 	while read -r name; do bspc desktop -f "$name"; done   # lemonbar prints the clicked desktop

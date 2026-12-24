@@ -74,7 +74,7 @@ if ! id "$user" >/dev/null 2>&1; then
 	echo "Choose a password for $user:"
 	adduser -g "Linux User" -s /bin/zsh "$user"
 fi
-for g in wheel audio input video netdev; do
+for g in wheel audio input video netdev rtkit; do
 	id -nG "$user" | tr ' ' '\n' | grep -qx "$g" || addgroup "$user" "$g"
 done
 sed -i "s|^\($user:.*:\)[^:]*\$|\1/bin/zsh|" /etc/passwd
@@ -85,6 +85,8 @@ find "$repo/etc" -type f | while read -r f; do
 done
 put "$repo/usr/local/sbin/usb-mount" /usr/local/sbin/usb-mount
 chmod 755 /usr/local/sbin/usb-mount
+put "$repo/usr/local/sbin/conservation" /usr/local/sbin/conservation
+chmod 755 /usr/local/sbin/conservation
 chmod 755 /etc/acpi/handler.sh /etc/acpi/lid.sh
 chmod 600 /etc/doas.d/*.conf
 for f in /etc/doas.d/*.conf; do

@@ -25,7 +25,7 @@ On anything else, read the scripts before running them.
 | Power | TLP: balanced on battery, performance when plugged in, battery conservation switchable in the power menu, shown on the bar |
 | Swap | 4 GB compressed in RAM (zram), nothing on disk |
 | Wi-Fi | wpa_supplicant with a rofi menu |
-| Bluetooth | off at startup; `bt` starts it and opens bluetuith, `btoff` stops it |
+| Bluetooth | off at startup; a rofi menu turns it on, and off again on closing if nothing is connected. `bt` starts it and opens bluetuith, `btoff` stops it |
 | USB drives | rofi menu to open and eject |
 
 ## Reinstalling from zero
@@ -113,7 +113,7 @@ Log in and type `x` to start the desktop. Then:
 - `spotatui`, to log in to Spotify
 - **TV panel**: it is in a separate private repository. Clone it to `~/vault/tv-control`, run
   `ln -s ~/vault/tv-control/tv ~/.local/bin/tv` and restore `~/.ssh/tv` and `~/.ssh/config`
-- `bt`, to pair Bluetooth devices
+- **Bluetooth** in the launcher, to pair devices (`bt` for the ones that ask for a code)
 - Nicotine+: log in and choose the folders to share
 - restore personal files from a backup
 
@@ -124,7 +124,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | Keys | Action |
 |---|---|
 | `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **USB drives**, **Power menu**, **Webcam**, **Toggle light/dark mode** and **Disable picom** (or **Enable picom**) |
+| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **Bluetooth**, **USB drives**, **Power menu**, **Webcam**, **Toggle light/dark mode** and **Disable picom** (or **Enable picom**) |
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
 | `alt + F2` | screenshot |

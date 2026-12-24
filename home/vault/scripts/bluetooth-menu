@@ -1,0 +1,126 @@
+#!/bin/sh
+# bluetooth-menu: rofi menu to connect, pair and forget Bluetooth devices.
+#
+#   *   connected now (pick it to disconnect)
+#
+# Nothing stays in the background: the Bluetooth service starts with this menu
+# and stops when it closes, unless a device is connected (it needs the service).
+# Devices that ask to type a code (some keyboards) do not work here: use "bt".
+# Passwordless rule: /etc/doas.d/zz-bluetooth-menu.conf (only the commands used below)
+
+tmp=$(mktemp -d) || exit 1
+note="" scan="" up=""
+
+b() { timeout "${wait:-5}" bluetoothctl "$@" </dev/null 2>/dev/null; }
+menu() { rofi -dmenu -i -no-custom -format i "$@"; }
+msg() { hush; rofi -e "$1"; }
+say() { hush; rofi -e "$1" & note=$!; }   # a message that stays while we work
+hush() { [ -z "$note" ] || { kill "$note"; wait "$note"; note=""; } 2>/dev/null; }
+stop_scan() { [ -z "$scan" ] || { kill "$scan"; wait "$scan"; scan=""; } 2>/dev/null; }
+service() { doas -n /sbin/rc-service bluetooth "$1" 2>&1; }
+# "address name" of each device; $1 can be Paired or Connected
+devices() { b devices "$@" | sed -n 's/^Device \([0-9A-F:]\{17\}\) /\1 /p'; }
+is() { b info "$1" | grep -q "$2: yes"; }
+
+finish() {
+	stop_scan; hush
+	rm -rf "$tmp"
+	[ -n "$up" ] || return
+	# keep it on for connected devices, or if bluetuith is open
+	[ -n "$(devices Connected)" ] || pgrep -x bluetuith >/dev/null || service stop >/dev/null
+}
+trap finish EXIT
+trap 'exit 1' INT TERM HUP
+
+connect() { # address, name
+	say "Connecting to $2..."
+	wait=20 b connect "$1" >/dev/null
+	is "$1" Connected && { msg "Connected to $2."; return; }
+	msg "Could not connect to $2. Check that it is on and close by."
+	return 1
+}
+
+pair() { # address, name
+	say "Pairing with $2..."
+	wait=30 b --agent NoInputNoOutput pair "$1" >/dev/null
+	is "$1" Paired || { msg "Could not pair with $2. Put it in pairing mode and try again."; return 1; }
+	b trust "$1" >/dev/null   # lets it reconnect by itself
+	connect "$1" "$2"
+}
+
+search() {
+	# keeps searching while the list is open, or found devices would expire
+	timeout 300 bluetoothctl --timeout 300 scan on </dev/null >/dev/null 2>&1 & scan=$!
+	while :; do
+		say "Searching for devices..."
+		sleep 6
+		devices Paired | cut -d' ' -f1 > "$tmp/known"
+		# leave out paired devices and those without a name (it is their address)
+		devices | awk -v known="$tmp/known" '
+			BEGIN { while ((getline a < known) > 0) skip[a] = 1 }
+			{ n = $2; gsub("-", ":", n) } !($1 in skip) && n != $1' > "$tmp/new"
+		hush
+		count=$(wc -l < "$tmp/new")
+		i=$({ sed 's/^[^ ]* /  /' "$tmp/new"; echo "  Search again"; } | menu -p "new device") || return
+		[ "$i" -lt "$count" ] && break
+	done
+	stop_scan
+	line=$(sed -n "$((i + 1))p" "$tmp/new")
+	pair "${line%% *}" "${line#* }"
+}
+
+forget() {
+	i=$(sed 's/^[^ ]* //' "$tmp/paired" | menu -p "forget") || return
+	line=$(sed -n "$((i + 1))p" "$tmp/paired")
+	yes=$(printf 'No\nYes\n' | menu -p "forget ${line#* }?") || return
+	[ "$yes" = 1 ] || return
+	b remove "${line%% *}" >/dev/null
+	devices Paired | grep -q "^${line%% *} " && msg "Could not forget ${line#* }."
+}
+
+if ! rc-service -q bluetooth status >/dev/null 2>&1; then
+	out=$(service start) || { msg "Could not start Bluetooth: $out"; exit 1; }
+fi
+up=1
+n=0
+until b show | grep -q "Powered: yes"; do
+	n=$((n + 1))
+	[ $n -gt 25 ] && { msg "The Bluetooth adapter did not turn on."; exit 1; }
+	[ $((n % 5)) = 0 ] && b power on >/dev/null
+	sleep 0.2
+done
+
+devices Paired > "$tmp/paired"
+devices Connected > "$tmp/connected"
+while read -r mac name; do
+	mark=" " bat=""
+	if grep -q "^$mac " "$tmp/connected"; then
+		mark="*"
+		bat=$(b info "$mac" | sed -n 's/.*Battery Percentage:.*(\([0-9]*\)).*/  (\1%)/p')
+	fi
+	printf '%s %s%s\n' "$mark" "$name" "$bat"
+done < "$tmp/paired" > "$tmp/rows"
+count=$(wc -l < "$tmp/paired")
+
+i=$({
+	cat "$tmp/rows"
+	echo "  Search for new devices"
+	[ "$count" = 0 ] || echo "  Forget a device"
+	[ ! -s "$tmp/connected" ] || echo "  Turn Bluetooth off"
+} | menu -p "bluetooth") || exit 0
+
+action=$((i - count))
+[ "$count" = 0 ] && [ $action = 1 ] && action=2   # "Forget" is not listed then
+case $action in
+	0) search; exit ;;
+	1) forget; exit ;;
+	2) out=$(service stop) && up="" || msg "Could not turn Bluetooth off: $out"; exit ;;
+esac
+line=$(sed -n "$((i + 1))p" "$tmp/paired")
+mac=${line%% *} name=${line#* }
+if grep -q "^$mac " "$tmp/connected"; then
+	wait=10 b disconnect "$mac" >/dev/null
+	is "$mac" Connected && msg "Could not disconnect $name."
+else
+	connect "$mac" "$name"
+fi

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Bluetooth
+Comment=Connect or pair a Bluetooth device
+Exec=/home/f9c6d9/vault/scripts/bluetooth-menu
+Icon=bluetooth
+Terminal=false
+Categories=Settings;
+Keywords=bluetooth;headphones;headset;mouse;pair;

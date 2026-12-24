@@ -18,7 +18,7 @@ On anything else, read the scripts before running them.
 | Theme | adw-gtk3, light or dark, through xsettingsd |
 | Cursor | Capitaine |
 | Clipboard | text and image history in rofi, kept in memory for the session |
-| Music | ncspot, with Last.fm through mpris-scrobbler (`ncs` starts both) |
+| Music | spotatui (Spotify Premium), built from source by `install.sh` |
 | File sharing | Nicotine+ |
 | Markdown reader | glow |
 | Lock | slock, when the screen turns off or the lid closes |
@@ -110,8 +110,7 @@ Log in and type `x` to start the desktop. Then:
 - Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`
 - Firefox: add-ons, bookmarks and logins. For its settings (no animations, slower scrolling), open it once, close it and run
   `cp ~/vault/dotfiles/firefox/user.js ~/.config/mozilla/firefox/*.default-release/`
-- `ncs`, to log in to Spotify. For Last.fm, run `mpris-scrobbler-signon token lastfm`, approve it in
-  the browser, then `mpris-scrobbler-signon session lastfm`
+- `spotatui`, to log in to Spotify
 - **TV panel**: it is in a separate private repository. Clone it to `~/vault/tv-control`, run
   `ln -s ~/vault/tv-control/tv ~/.local/bin/tv` and restore `~/.ssh/tv` and `~/.ssh/config`
 - `bt`, to pair Bluetooth devices
@@ -150,7 +149,6 @@ The rest is in [`sxhkdrc`](home/.config/sxhkd/sxhkdrc).
 | `services.txt` | services and when they start |
 | `home/` | copied to the home folder |
 | `etc/` | copied to `/etc` |
-| `scrobbler/` | builds the Last.fm scrobbler, with a fix |
 | `firefox/` | Firefox settings, copied by hand |
 | `usr/` | the helpers that mount USB drives and switch battery conservation, copied to `/usr/local/sbin` |
 

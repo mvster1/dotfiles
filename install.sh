@@ -158,15 +158,25 @@ as_user "nvim --headless '+PlugInstall --sync' +qa" >/dev/null 2>&1 &&
 		mkdir -p ~/.local/bin && ln -sf ~/.local/share/ty/bin/ty ~/.local/bin/ty" ||
 	warn "ty was not installed (Neovim works without it)"
 
-say "Last.fm scrobbler"
-if [ ! -x "$home/.local/bin/mpris-scrobbler" ]; then
-	# built from source; the build tools are removed afterwards
-	if apk add -q -t .scrobbler-build build-base meson dbus-dev curl-dev libevent-dev json-c-dev; then
-		as_user "sh '$repo/scrobbler/build.sh'" || warn "the scrobbler was not built (ncs still plays music)"
+say "spotatui"
+# Spotify player, not packaged in Alpine. To update it, change the version and run this again.
+# Also rebuilt when it does not start, such as after an Alpine upgrade with a new OpenSSL.
+spotatui=0.50.0
+if [ "$(as_user '~/.local/bin/spotatui --version' 2>/dev/null)" != "spotatui $spotatui" ]; then
+	# built from source; the build tools and files are removed afterwards. Self-update is left
+	# out: it could install a version that does not run on Alpine
+	if apk add -q -t .spotatui-build cargo g++ make cmake pkgconf alsa-lib-dev openssl-dev; then
+		echo "Building, this takes several minutes"
+		as_user "cd; b=~/.cache/spotatui-build
+			OPENSSL_NO_VENDOR=1 CARGO_HOME=\$b/cargo CARGO_TARGET_DIR=\$b/target \\
+			cargo install -q --locked --force --root ~/.local spotatui --version $spotatui \\
+				--no-default-features --features tui,streaming" ||
+			warn "spotatui was not built"
 	else
-		warn "the scrobbler's build tools were not installed"
+		warn "spotatui's build tools were not installed"
 	fi
-	apk del -q .scrobbler-build || true
+	rm -rf "$home/.cache/spotatui-build"
+	apk del -q .spotatui-build || true
 fi
 
 say "Boot menu"

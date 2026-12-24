@@ -51,7 +51,6 @@ linux-lts
 mesa-dri-gallium
 mesa-vulkan-intel
 mpv
-ncspot
 neovim
 nicotine-plus@testing
 ntfs-3g

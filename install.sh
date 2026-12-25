@@ -140,8 +140,15 @@ stage=$(mktemp -d)
 cp -a "$repo/home/." "$stage/"
 chown -R "$user:$user" "$stage"
 as_user "cp -a '$stage/.' '$home/'
-	mkdir -p ~/vault/documents ~/vault/downloads ~/.local/state/zsh"
+	mkdir -p ~/vault/documents ~/vault/downloads ~/.local/state/zsh ~/projects/scratch"
 chmod 755 "$home"
+
+say "Cursor"
+# the white Capitaine, used in dark mode; Alpine only packages the dark one
+[ -d "$home/.local/share/icons/capitaine-cursors-light" ] ||
+	as_user "mkdir -p ~/.local/share/icons && tar -xzf - -C ~/.local/share/icons" \
+		< "$repo/cursors/capitaine-cursors-light-r4.tar.gz" ||
+	warn "the white cursor was not installed"
 
 say "oh-my-zsh"
 [ -d "$home/.oh-my-zsh" ] ||

@@ -1,3 +1,4 @@
-# cursor for every app; the name is a folder in /usr/share/icons
+# cursor for every app, written by cursor-menu; the name is a folder in
+# ~/.local/share/icons or /usr/share/icons
 [Icon Theme]
-Inherits=capitaine-cursors-dark
+Inherits=capitaine-cursors-light

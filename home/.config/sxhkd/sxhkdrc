@@ -2,7 +2,7 @@
 
 control + alt + t
 	alacritty
-	#
+
 # program launcher
 alt + e
 	rofi -show drun

@@ -20,11 +20,13 @@
 # Needs the packages: lemonbar (bitmap fonts only, so Hack does not work here), xdotool
 
 height=26
-bg="#FF1D1F21"
-fg="#FFE0E0E0"
-dim="#FF6E6B6B"
-accent="#FFFFFFFF"   # current desktop, and the underline of desktops with windows
-alert="#FFE05555"
+# colours follow light/dark mode; theme-toggle restarts the bar when it changes
+# accent: current desktop, and the underline of desktops with windows
+if [ "$("$HOME/vault/scripts/theme-toggle" status 2>/dev/null)" = light ]; then
+	bg="#FFFAFAFA" fg="#FF2E3436" dim="#FF77767B" accent="#FF000000" alert="#FFC01C28"
+else
+	bg="#FF1D1F21" fg="#FFE0E0E0" dim="#FF6E6B6B" accent="#FFFFFFFF" alert="#FFE05555"
+fi
 low_battery=15
 hot_cpu=85   # degrees C
 hot_ssd=70

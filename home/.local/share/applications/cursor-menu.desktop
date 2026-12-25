@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Cursor theme
+Comment=Pick the mouse cursor theme
+Exec=/home/f9c6d9/vault/scripts/cursor-menu
+Icon=input-mouse
+Terminal=false
+Categories=Settings;
+Keywords=cursor;mouse;pointer;theme;

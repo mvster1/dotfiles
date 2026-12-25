@@ -71,6 +71,7 @@ pipewire-alsa
 pipewire-pulse
 pipewire-spa-bluez
 polkit
+powertop
 py3-requests
 python3
 qbittorrent

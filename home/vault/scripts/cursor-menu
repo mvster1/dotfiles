@@ -1,0 +1,268 @@
+#!/usr/bin/python3
+# cursor-menu: rofi menu to pick the mouse cursor theme.
+#
+#   cursor-menu          show the menu
+#   cursor-menu NAME     switch to that theme without the menu
+#   cursor-menu status   print the current theme
+#
+# Lists every installed theme: a folder with cursors/left_ptr inside
+# ~/.local/share/icons, ~/.icons or /usr/share/icons.
+# The choice is saved in ~/.local/share/icons/default/index.theme, which new
+# programs read. Programs already open are updated through the X server.
+
+import ctypes
+import os
+import re
+import struct
+import subprocess
+import sys
+import zlib
+
+HOME = os.path.expanduser("~")
+DATA = os.environ.get("XDG_DATA_HOME") or HOME + "/.local/share"
+CACHE = (os.environ.get("XDG_CACHE_HOME") or HOME + "/.cache") + "/cursor-menu"
+CONF = DATA + "/icons/default/index.theme"
+FOLDERS = [DATA + "/icons", HOME + "/.icons", "/usr/share/icons"]
+# newer names some themes lack, and the classic cursor to use instead
+ALIASES = {"default": "left_ptr", "pointer": "hand2", "text": "xterm", "wait": "watch", "progress": "left_ptr_watch",
+           "col-resize": "sb_h_double_arrow", "row-resize": "sb_v_double_arrow",
+           "left_ptr_help": "question_arrow", "ew-resize": "sb_h_double_arrow", "ns-resize": "sb_v_double_arrow", "move": "fleur",
+           "down-arrow": "sb_down_arrow", "left-arrow": "sb_left_arrow", "right-arrow": "sb_right_arrow",
+           "draft": "pencil", "x-cursor": "X_cursor", "wayland-cursor": "left_ptr"}
+
+
+def fail(msg):
+    print("cursor-menu: " + msg, file=sys.stderr)
+    # started from rofi there is no terminal, so show the error on screen
+    if not sys.stderr.isatty():
+        subprocess.run(["rofi", "-e", "cursor-menu: " + msg])
+    sys.exit(1)
+
+
+def themes():
+    found = {}
+    for folder in FOLDERS:
+        for name in os.listdir(folder) if os.path.isdir(folder) else []:
+            path = os.path.join(folder, name, "cursors")
+            if name != "default" and os.path.isfile(path + "/left_ptr"):
+                found.setdefault(name, path)
+    return dict(sorted(found.items(), key=lambda t: t[0].lower()))
+
+
+def current():
+    try:
+        with open(CONF) as f:
+            m = re.search(r"^Inherits=([^,\n]*)", f.read(), re.M)
+        return m.group(1).strip() if m else ""
+    except OSError:
+        return ""
+
+
+# --- preview: the theme's arrow as a PNG, for rofi -------------------------
+def preview(name, path):
+    src, out = path + "/left_ptr", "%s/%s.png" % (CACHE, name)
+    try:
+        if os.path.exists(out) and os.path.getmtime(out) >= os.path.getmtime(src):
+            return out
+        with open(src, "rb") as f:
+            data = f.read()
+        count = struct.unpack_from("<I", data, 12)[0]
+        toc = [struct.unpack_from("<III", data, 16 + 12 * i) for i in range(count)]
+        # the image closest to 48 px
+        at = min((t for t in toc if t[0] == 0xFFFD0002), key=lambda t: abs(t[1] - 48))[2]
+        w, h = struct.unpack_from("<II", data, at + 16)
+        rows = b""
+        for y in range(h):
+            rows += b"\0"
+            for x in range(w):
+                b, g, r, a = data[at + 36 + 4 * (y * w + x):][:4]
+                # Xcursor colours are multiplied by alpha, PNG ones are not
+                rows += bytes([min(255, c * 255 // a) for c in (r, g, b)] + [a]) if a else bytes(4)
+        png = b"\x89PNG\r\n\x1a\n"
+        for kind, body in ((b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)),
+                           (b"IDAT", zlib.compress(rows)), (b"IEND", b"")):
+            png += struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        os.makedirs(CACHE, exist_ok=True)
+        with open(out, "wb") as f:
+            f.write(png)
+        return out
+    except (OSError, struct.error, ValueError):
+        return ""  # odd file: list the theme without a picture
+
+
+# --- switching -------------------------------------------------------------
+def save(name):
+    os.makedirs(os.path.dirname(CONF), exist_ok=True)
+    with open(CONF + ".new", "w") as f:
+        f.write("# cursor for every app, written by cursor-menu; the name is a folder in\n"
+                "# ~/.local/share/icons or /usr/share/icons\n[Icon Theme]\nInherits=%s\n" % name)
+    os.replace(CONF + ".new", CONF)
+
+
+def stand_ins(path, found):
+    """For names other themes have and this one lacks: a cursor of this theme with the same role."""
+    have, out = set(os.listdir(path)), {}
+    for other in found.values():
+        groups = {}  # names that are the same file (links) mean the same cursor
+        for n in os.listdir(other):
+            groups.setdefault(os.path.realpath(os.path.join(other, n)), []).append(n)
+        for names in groups.values():
+            usable = sorted(have.intersection(names), key=lambda n: (len(n) == 32, n))
+            for n in names:
+                if n not in have and usable:
+                    out.setdefault(n, usable[0])
+    out.update({new: old for new, old in ALIASES.items() if new not in have and old in have})
+    return out
+
+
+class Shown(ctypes.Structure):  # XFixesCursorImage
+    _fields_ = [("x", ctypes.c_short), ("y", ctypes.c_short), ("w", ctypes.c_ushort), ("h", ctypes.c_ushort),
+                ("xhot", ctypes.c_ushort), ("yhot", ctypes.c_ushort), ("serial", ctypes.c_ulong),
+                ("pixels", ctypes.c_void_p), ("atom", ctypes.c_ulong), ("name", ctypes.c_char_p)]
+
+
+def fix_under_pointer(x, fix, d, root, loaded):
+    """GTK programs set the cursor per device, which the X server's replace-by-name skips. They set it
+    again when the pointer enters a window, so only the window under a resting pointer needs help."""
+    ptr, num, xid = ctypes.c_void_p, ctypes.c_int, ctypes.c_ulong
+    xi = ctypes.CDLL("libXi.so.6")
+    xi.XIQueryVersion.argtypes = [ptr, ptr, ptr]
+    xi.XIGetClientPointer.argtypes = [ptr, xid, ptr]
+    xi.XIDefineCursor.argtypes = [ptr, num, xid, xid]
+    xi.XIUndefineCursor.argtypes = [ptr, num, xid]
+    x.XQueryPointer.argtypes = [ptr, xid] + [ptr] * 7
+    fix.XFixesGetCursorImage.argtypes, fix.XFixesGetCursorImage.restype = [ptr], ctypes.POINTER(Shown)
+
+    def shown():
+        image = fix.XFixesGetCursorImage(d)
+        if not image:
+            return 0, b""
+        out = image.contents.serial, image.contents.name or b""
+        x.XFree(image)
+        return out
+
+    major, minor, pointer = num(2), num(0), num()
+    xi.XIQueryVersion(d, ctypes.byref(major), ctypes.byref(minor))
+    xi.XIGetClientPointer(d, 0, ctypes.byref(pointer))
+    # never clear the root window's: X would put its own built-in cursor there
+    xi.XIDefineCursor(d, pointer, root, loaded[b"left_ptr"])
+    x.XSync(d, 0)
+    before, name = shown()
+    if name not in loaded:
+        return
+    chain, win = [], root
+    while win:
+        chain.append(win)
+        out = [xid(), xid(), num(), num(), num(), num(), ctypes.c_uint()]
+        x.XQueryPointer(d, win, *map(ctypes.byref, out))
+        win = out[1].value
+    for win in reversed(chain[1:]):
+        # clearing the device cursor changes what is shown only on the window that had one
+        xi.XIUndefineCursor(d, pointer, win)
+        x.XSync(d, 0)
+        if shown()[0] != before:
+            xi.XIDefineCursor(d, pointer, win, loaded[name])
+            return
+
+
+def refresh(name, path, found):
+    """Replace the cursors of the desktop and the programs already open. Returns how many were loaded."""
+    ptr, num, xid = ctypes.c_void_p, ctypes.c_int, ctypes.c_ulong
+    x, cur, fix = (ctypes.CDLL(lib) for lib in ("libX11.so.6", "libXcursor.so.1", "libXfixes.so.3"))
+    x.XOpenDisplay.restype = ptr
+    x.XDefaultRootWindow.argtypes, x.XDefaultRootWindow.restype = [ptr], xid
+    x.XInternAtom.argtypes, x.XInternAtom.restype = [ptr, ctypes.c_char_p, num], xid
+    x.XDefineCursor.argtypes = [ptr, xid, xid]
+    x.XSetCloseDownMode.argtypes = x.XSync.argtypes = [ptr, num]
+    x.XKillClient.argtypes = [ptr, xid]
+    x.XCloseDisplay.argtypes = x.XFree.argtypes = [ptr]
+    x.XChangeProperty.argtypes = [ptr, xid, xid, xid, num, num, ptr, num]
+    x.XGetWindowProperty.argtypes = [ptr, xid, xid, ctypes.c_long, ctypes.c_long, num, xid] + [ptr] * 5
+    cur.XcursorSetTheme.argtypes = [ptr, ctypes.c_char_p]
+    cur.XcursorLibraryLoadCursor.argtypes, cur.XcursorLibraryLoadCursor.restype = [ptr, ctypes.c_char_p], xid
+    fix.XFixesChangeCursorByName.argtypes = [ptr, xid, ctypes.c_char_p]
+    d = x.XOpenDisplay(None)
+    if not d:
+        return 0
+    # the default handler would end the script if the previous set is already gone
+    handler = ctypes.CFUNCTYPE(num, ptr, ptr)(lambda d, e: 0)
+    x.XSetErrorHandler(handler)
+
+    cur.XcursorSetTheme(d, name.encode())
+    pairs = [(n, n) for n in os.listdir(path)] + list(stand_ins(path, found).items())
+    loaded = {}
+    for target, source in pairs:
+        c = cur.XcursorLibraryLoadCursor(d, source.encode())
+        if c:
+            fix.XFixesChangeCursorByName(d, c, target.encode())
+            loaded[target.encode()] = c
+    root = x.XDefaultRootWindow(d)
+    arrow = cur.XcursorLibraryLoadCursor(d, b"left_ptr")
+    if not loaded or not arrow:
+        x.XCloseDisplay(d)
+        return 0
+    x.XDefineCursor(d, root, arrow)  # the empty desktop
+    x.XSync(d, 0)
+    try:
+        fix_under_pointer(x, fix, d, root, loaded)
+    except (OSError, AttributeError):
+        pass  # no libXi: that window updates when the pointer moves
+
+    # X lets nobody read a cursor (screenshots, recorders) once its creator is
+    # gone, so keep this set after the script ends and free the previous one.
+    # The property on the root window remembers which set is ours.
+    prop, kind = x.XInternAtom(d, b"_CURSOR_MENU_SET", 0), 8  # 8 = CURSOR
+    typ, fmt, n, left, data = xid(), num(), xid(), xid(), ctypes.POINTER(xid)()
+    x.XGetWindowProperty(d, root, prop, 0, 1, 0, kind, *map(ctypes.byref, (typ, fmt, n, left, data)))
+    old = data[0] if n.value else 0
+    if data:
+        x.XFree(data)
+    x.XSetCloseDownMode(d, 1)  # 1 = RetainPermanent
+    x.XChangeProperty(d, root, prop, kind, 32, 0, ctypes.byref(xid(arrow)), 1)
+    x.XSync(d, 0)
+    if old:
+        x.XKillClient(d, old)
+    x.XSync(d, 0)
+    x.XCloseDisplay(d)
+    return len(loaded)
+
+
+def switch(name, found):
+    if name not in found:
+        fail("no cursor theme called '%s'" % name)
+    try:
+        save(name)
+    except OSError as e:
+        fail("cannot save the choice: %s" % e)
+    try:
+        ok = refresh(name, found[name], found)
+    except (OSError, AttributeError):
+        ok = 0
+    if not ok:
+        fail("saved, but open programs keep the old cursor until restarted")
+
+
+def menu(found):
+    if not found:
+        fail("no cursor themes installed")
+    names, now = list(found), current()
+    rows = b""
+    for n in names:
+        rows += (n + ("  (current)" if n == now else "")).encode()
+        rows += b"\0icon\x1f" + preview(n, found[n]).encode() + b"\n"
+    r = subprocess.run(["rofi", "-dmenu", "-i", "-no-custom", "-format", "i", "-p", "cursor", "-show-icons",
+                        "-selected-row", str(names.index(now) if now in names else 0),
+                        "-theme-str", "element-icon { size: 2em; } element-text { vertical-align: 0.5; }"],
+                       input=rows, stdout=subprocess.PIPE)
+    if r.returncode == 0 and r.stdout.strip():
+        switch(names[int(r.stdout)], found)
+
+
+if __name__ == "__main__":
+    arg = sys.argv[1] if len(sys.argv) > 1 else ""
+    if arg == "status":
+        print(current())
+    elif arg:
+        switch(arg, themes())
+    else:
+        menu(themes())

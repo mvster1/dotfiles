@@ -11,13 +11,19 @@
 # xsettingsd tells running GTK apps (Firefox, pcmanfm) about the new theme.
 # Alacritty reloads by itself when its colour file changes.
 # rofi reads its colours each time it opens.
+# The bar reads its colours when it starts, so it is restarted.
 # Claude Code (theme "custom:desktop") reloads ~/.claude/themes/desktop.json.
+# The cursor is switched by cursor-menu; one picked there by hand stays until the
+# next light/dark switch (login does not reset it).
 # Needs the packages: xsettingsd adw-gtk3 faenza-icon-theme
 
 light_theme="adw-gtk3"
 dark_theme="adw-gtk3-dark"
 light_icons="Faenza"
 dark_icons="Faenza-Dark-Folders"
+# the cursor contrasts with the theme: dark on light, white on dark
+light_cursor="capitaine-cursors-dark"
+dark_cursor="capitaine-cursors-light"
 default_mode="dark"
 
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -82,6 +88,7 @@ command -v xsettingsd >/dev/null || fail "missing package: doas apk add xsetting
 
 [ "$mode" = light ] && theme=$light_theme || theme=$dark_theme
 [ "$mode" = light ] && icons=$light_icons || icons=$dark_icons
+[ "$mode" = light ] && cursor=$light_cursor || cursor=$dark_cursor
 mkdir -p "$config/xsettingsd" "$config/alacritty" "$config/rofi" "$state_dir" || fail "cannot create config folders"
 
 printf 'Net/ThemeName "%s"\nNet/IconThemeName "%s"\n' "$theme" "$icons" > "$xs_conf" || fail "cannot write $xs_conf"
@@ -170,8 +177,16 @@ echo "$mode" > "$state" || fail "cannot save the current mode"
 write_entry "$mode" || fail "cannot update the rofi entry"
 set_borders "$mode"
 
+# not on "apply": bspwmrc starts the bar itself at login
+if [ "${1:-toggle}" != apply ] && pgrep -u "$(id -u)" -x lemonbar >/dev/null; then
+	setsid "$HOME/vault/scripts/bar" >/dev/null 2>&1 </dev/null &
+fi
+
 # Reload any running xsettingsd (other displays), then start one for this display.
 # If this display already has one, the new copy takes over and the old one exits.
 pkill -HUP -u "$(id -u)" -x xsettingsd
 setsid xsettingsd -c "$xs_conf" >/dev/null 2>&1 </dev/null &
+
+# last, because cursor-menu waits on screen if it has an error to show
+[ "${1:-toggle}" = apply ] || "$HOME/vault/scripts/cursor-menu" "$cursor"
 exit 0

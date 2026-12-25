@@ -52,3 +52,6 @@ cppath() {
 }
 
 free -h
+
+# Open Claude Code in a project folder (avoids home-folder trust prompt)
+alias claude="cd ~/projects/scratch && ~/.local/bin/claude"

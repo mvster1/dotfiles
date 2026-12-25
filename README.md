@@ -17,7 +17,7 @@ On anything else, read the scripts before running them.
 | Files and images | pcmanfm (right-click to compress or extract, with xarchiver), feh |
 | Text files | mousepad |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
-| Cursor | Capitaine |
+| Cursor | Capitaine, white in dark mode and dark in light mode; others can be picked in the launcher |
 | Clipboard | text and image history in rofi, kept in memory for the session |
 | Music | spotatui (Spotify Premium), built from source by `install.sh` |
 | File sharing | Nicotine+ |
@@ -125,7 +125,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | Keys | Action |
 |---|---|
 | `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **Bluetooth**, **USB drives**, **Power menu**, **Webcam**, **Toggle light mode** (or **Toggle dark mode**) and **Disable picom** (or **Enable picom**) |
+| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **Bluetooth**, **USB drives**, **Power menu**, **Webcam**, **Cursor theme**, **Toggle light mode** (or **Toggle dark mode**) and **Disable picom** (or **Enable picom**) |
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
 | `alt + '` | screenshot |
@@ -150,6 +150,7 @@ The rest is in [`sxhkdrc`](home/.config/sxhkd/sxhkdrc).
 | `services.txt` | services and when they start |
 | `home/` | copied to the home folder |
 | `etc/` | copied to `/etc` |
+| `cursors/` | the white [Capitaine cursor](https://github.com/keeferrourke/capitaine-cursors) (LGPL-3.0), which Alpine does not package |
 | `firefox/` | Firefox settings, copied by hand |
 | `usr/` | the helpers that mount USB drives and switch battery conservation, copied to `/usr/local/sbin` |
 

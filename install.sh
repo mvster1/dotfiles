@@ -149,6 +149,9 @@ say "Cursor"
 	as_user "mkdir -p ~/.local/share/icons && tar -xzf - -C ~/.local/share/icons" \
 		< "$repo/cursors/capitaine-cursors-light-r4.tar.gz" ||
 	warn "the white cursor was not installed"
+# Qt programs (Flameshot, qBittorrent) only look for cursors in ~/.icons
+[ -e "$home/.icons" ] || as_user "ln -s .local/share/icons ~/.icons" ||
+	warn "could not link ~/.icons, Qt programs will show the wrong cursor"
 
 say "oh-my-zsh"
 [ -d "$home/.oh-my-zsh" ] ||

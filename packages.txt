@@ -30,9 +30,11 @@ firefox-esr
 flameshot
 font-dejavu
 font-hack
+font-inter
 font-nerd-fonts-symbols
 font-noto-cjk
 font-noto-emoji
+font-noto-ethiopic
 font-noto-symbols
 fontconfig
 git

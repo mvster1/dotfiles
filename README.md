@@ -18,6 +18,7 @@ On anything else, read the scripts before running them.
 | Text files | mousepad |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
 | Cursor | Capitaine, white in dark mode and dark in light mode; others can be picked in the launcher |
+| Fonts | Inter for programs and web pages, Hack for the terminal, rofi and code |
 | Clipboard | text and image history in rofi, kept in memory for the session |
 | Music | spotatui (Spotify Premium), built from source by `install.sh` |
 | File sharing | Nicotine+ |

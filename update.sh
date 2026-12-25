@@ -36,6 +36,8 @@ find home etc usr -type f | while read -r f; do
 done
 # the power menu switches this one; a new install starts with conservation on
 sed -i 's/^STOP_CHARGE_THRESH_BAT0=.*/STOP_CHARGE_THRESH_BAT0=1/' etc/tlp.d/10-laptop.conf
+# mousepad lists the documents that were open; keep their paths out of here
+sed -i "s/^session=.*/session=['1;;+']/" home/.config/glib-2.0/settings/keyfile
 cp -p "$HOME"/vault/scripts/* home/vault/scripts/
 for f in "$HOME"/.config/mozilla/firefox/*.default-release/user.js; do
 	[ ! -e "$f" ] || cp "$f" firefox/user.js

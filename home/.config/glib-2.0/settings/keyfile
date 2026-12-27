@@ -28,8 +28,8 @@ view-type='list'
 session=['1;;+']
 
 [org/xfce/mousepad/state/window]
-width=1884
-height=1138
+width=542
+height=1150
 maximized=false
 fullscreen=false
 
@@ -43,3 +43,7 @@ word-wrap=true
 show-whitespace=false
 show-line-numbers=false
 highlight-current-line=false
+
+[org/gtk/settings/color-chooser]
+selected-color=(true, 1.0, 1.0, 1.0, 1.0)
+custom-colors=[(0.94117647058823528, 0.45098039215686275, 0.29019607843137257, 1.0)]

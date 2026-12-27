@@ -30,7 +30,6 @@ firefox-esr
 flameshot
 font-dejavu
 font-hack
-font-inter
 font-nerd-fonts-symbols
 font-noto-cjk
 font-noto-emoji
@@ -82,6 +81,7 @@ rofi
 rtkit
 ruff
 setxkbmap
+simplescreenrecorder
 slock
 sof-firmware
 sudo

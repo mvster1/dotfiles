@@ -1,7 +1,7 @@
 #!/bin/sh
 
-# feh --no-fehbg --bg-fill $HOME/vault/wallpapers/sky-salem-1920x1200.png # defining wallpaper
-feh --no-fehbg --bg-fill $HOME/vault/wallpapers/sizz1.jpeg # defining wallpaper
+feh --no-fehbg --bg-fill $HOME/vault/wallpapers/sky-salem-1920x1200.png # defining wallpaper
+# feh --no-fehbg --bg-fill $HOME/vault/wallpapers/sizz1.jpeg # defining wallpaper
 xsetroot -cursor_name left_ptr # arrow on the empty desktop (theme: ~/.local/share/icons/default)
 
 setxkbmap -model abnt2 -layout br -variant abnt2
@@ -9,12 +9,12 @@ setxkbmap -model abnt2 -layout br -variant abnt2
 # defining workspaces for each monitor
 # bspc monitor VGA-1 -d • • • •
 # bspc monitor HDMI-1 -d • • • •
-bspc monitor eDP-1 -d 1 2 3 4 5 6 7 8 9 10
+bspc monitor eDP-1 -d 1 2 3 4 5 6 7 8
 
 # nodes config
 # for side in top right bottom left; do bspc config ${side}_monocle_padding -15; done # fixing the padding for the screen sizes
-bspc config border_width 2
-bspc config window_gap 16
+bspc config border_width 4
+bspc config window_gap 8
 bspc config split_ratio 0.52
 bspc config borderless_monocle true
 bspc config gapless_monocle true
@@ -26,8 +26,9 @@ bspc config right_padding 0
 bspc config bottom_padding 0
 bspc config left_padding 0
 
-# border colors follow light/dark mode
-"$HOME/vault/scripts/theme-toggle" borders
+# border colors: focused orange, the others black
+bspc config focused_border_color "#FF5500"
+bspc config normal_border_color "#000000"
 # bspc config focused_border_color "#FF0000"
 # bspc config normal_border_color "#6e6b6b"
 # bspc config focused_border_color "#15adb0"

@@ -18,12 +18,13 @@ On anything else, read the scripts before running them.
 | Text files | mousepad |
 | Theme | adw-gtk3, light or dark, through xsettingsd |
 | Cursor | Capitaine, white in dark mode and dark in light mode; others can be picked in the launcher |
-| Fonts | Inter for programs and web pages, Hack for the terminal, rofi and code |
+| Fonts | Hack almost everywhere, SF Pro Text for serif text (installed by hand) |
 | Clipboard | text and image history in rofi, kept in memory for the session |
 | Music | spotatui (Spotify Premium), built from source by `install.sh` |
 | File sharing | Nicotine+ |
 | Markdown reader | glow |
-| Lock | slock, when the screen turns off or the lid closes |
+| Lock | slock, with `super + shift + x`, when the screen turns off or the lid closes |
+| Screen recording | SimpleScreenRecorder |
 | Power | TLP: balanced on battery, performance when plugged in, battery conservation switchable in the power menu, shown on the bar |
 | Swap | 4 GB compressed in RAM (zram), nothing on disk |
 | Wi-Fi | wpa_supplicant with a rofi menu |
@@ -113,6 +114,8 @@ Log in and type `x` to start the desktop. Then:
 - Firefox: add-ons, bookmarks and logins. For its settings (no animations, slower scrolling), open it once, close it and run
   `cp ~/vault/dotfiles/firefox/user.js ~/.config/mozilla/firefox/*.default-release/`
 - `spotatui`, to log in to Spotify
+- SF Pro Text: put the font files in `~/.local/share/fonts/sf-pro` and run `fc-cache`. Apple's license does not
+  allow sharing them here; without them Hack is used
 - **TV panel**: it is in a separate private repository. Clone it to `~/vault/tv-control`, run
   `ln -s ~/vault/tv-control/tv ~/.local/bin/tv` and restore `~/.ssh/tv` and `~/.ssh/config`
 - **Bluetooth** in the launcher, to pair devices (`bt` for the ones that ask for a code)
@@ -130,10 +133,12 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
 | `alt + '` | screenshot |
+| `alt + b` | hide or show the bar |
+| `super + shift + x` | lock the screen |
 | `alt + q` | close window |
 | `alt + tab` | last used window; hold `alt` and keep tapping `tab` for the others (`shift`: backwards) |
 | `alt + j` / `alt + k` | previous / next desktop |
-| `super + 1` to `super + 0` | go to desktop 1 to 10 (or click it in the bar) |
+| `super + 1` to `super + 8` | go to desktop 1 to 8 (or click it in the bar) |
 | `alt + shift + j` / `alt + shift + k` | move window to previous / next desktop |
 | `alt + t` / `alt + s` / `alt + f` | tiled / floating / fullscreen |
 | `alt + z` | one window at a time, on or off |

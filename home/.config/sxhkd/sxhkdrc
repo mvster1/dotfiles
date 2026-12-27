@@ -17,6 +17,10 @@ super + v
 alt + apostrophe
 	flameshot gui
 
+# lock the screen
+super + shift + @x
+	slock
+
 # make sxhkd reload its configuration files:
 control + alt + Escape
 	pkill -USR1 -x sxhkd
@@ -36,6 +40,11 @@ alt + u
 # move node to the left/bottom/top/right of its neighbor
 control + alt + {h,j,k,l}
 	id=$(bspc query -N -n); b=$(bspc query -N -n @brother) && bspc node $b -p {west,south,north,east} && bspc node $id -n $b
+
+# hide/show the bar; windows adapt at once, no bspwm reset needed (see the note in scripts/bar)
+alt + b
+	if pkill -x lemonbar; then bspc config -m eDP-1 top_padding 0; \
+	else setsid ~/vault/scripts/bar >/dev/null 2>&1 & fi
 
 # kill app & window
 super + alt + k

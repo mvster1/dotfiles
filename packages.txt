@@ -42,6 +42,7 @@ glow@testing
 grub-efi
 grub-mount
 htop
+imagemagick
 intel-media-driver
 iw
 json-c

@@ -22,21 +22,28 @@ fail() {
 }
 
 current() { [ "$(cat "$state" 2>/dev/null)" = off ] && echo off || echo on; }
-running() { pgrep -u "$uid" -x picom >/dev/null; }
+any_running() { pgrep -u "$uid" -x picom >/dev/null; }
+# on this X display only: another session's picom does nothing for this one
+running() {
+	for p in $(pgrep -u "$uid" -x picom); do
+		tr '\0' '\n' 2>/dev/null < "/proc/$p/environ" | grep -qxF "DISPLAY=$DISPLAY" && return 0
+	done
+	return 1
+}
 
 # always by force: picom has nothing to save. The loop normally ends at once;
 # it only makes sure picom is gone before anything else happens.
 stop() {
 	pkill -KILL -u "$uid" -x picom
 	i=0
-	while running; do
+	while any_running; do
 		[ $i -ge 100 ] && fail "picom does not stop"
 		sleep 0.01
 		i=$((i + 1))
 	done
 }
 
-# a picom that is already running is left alone
+# a picom already running on this display is left alone
 start() { running || picom --config "$conf" -b 9>&- || fail "picom did not start"; }
 
 # rofi shows this name, so it always says what picking it will do

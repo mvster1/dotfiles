@@ -138,7 +138,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | `alt + q` | close window |
 | `alt + tab` | last used window; hold `alt` and keep tapping `tab` for the others (`shift`: backwards) |
 | `alt + j` / `alt + k` | previous / next desktop |
-| `super + 1` to `super + 8` | go to desktop 1 to 8 (or click it in the bar) |
+| `super + 1` to `super + 9`, `super + 0` | go to desktop 1 to 10 (or click it in the bar) |
 | `alt + shift + j` / `alt + shift + k` | move window to previous / next desktop |
 | `alt + t` / `alt + s` / `alt + f` | tiled / floating / fullscreen |
 | `alt + z` | one window at a time, on or off |
@@ -158,6 +158,7 @@ The rest is in [`sxhkdrc`](home/.config/sxhkd/sxhkdrc).
 | `etc/` | copied to `/etc` |
 | `cursors/` | the white [Capitaine cursor](https://github.com/keeferrourke/capitaine-cursors) (LGPL-3.0), which Alpine does not package |
 | `firefox/` | Firefox settings, copied by hand |
+| `WIKI.md` | map of the code, for an LLM or a person; update it with every change |
 | `usr/` | the helpers that mount USB drives and switch battery conservation, copied to `/usr/local/sbin` |
 
 ## Saving changes

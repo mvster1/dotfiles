@@ -18,3 +18,24 @@ vim.api.nvim_create_autocmd('BufWritePre', {
   callback = function() vim.lsp.buf.format({ name = 'ruff' }) end,
 })
 LUA
+
+" Use the terminal's own background instead of the colorscheme's
+autocmd ColorScheme * highlight Normal guibg=NONE ctermbg=NONE
+colorscheme default
+
+" Follow theme-toggle, also while nvim is open
+lua << LUA
+local state = (vim.env.XDG_STATE_HOME or vim.env.HOME .. '/.local/state') .. '/theme-mode'
+local function follow()
+  local f = io.open(state)
+  if not f then return end
+  local mode = f:read('*l')
+  f:close()
+  if (mode == 'light' or mode == 'dark') and mode ~= vim.o.background then
+    vim.o.background = mode
+  end
+end
+follow()
+theme_watch = vim.uv.new_fs_event()
+theme_watch:start(state, {}, vim.schedule_wrap(follow))
+LUA

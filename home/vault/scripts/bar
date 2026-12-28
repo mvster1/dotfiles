@@ -25,14 +25,14 @@ height=26
 if [ "$("$HOME/vault/scripts/theme-toggle" status 2>/dev/null)" = light ]; then
 	bg="#FFFAFAFB" fg="#FF2E3436" dim="#FF77767B" accent="#FF000000" alert="#FFC01C28"
 else
-	bg="#FF1D1F21" fg="#FFE0E0E0" dim="#FF6E6B6B" accent="#FFFFFFFF" alert="#FFE05555"
+	bg="#FF000000" fg="#FFE0E0E0" dim="#FF6E6B6B" accent="#FFFFFFFF" alert="#FFE05555"
 fi
 low_battery=15
 hot_cpu=85   # degrees C
 hot_ssd=70
 # two spaces inside a group of readings, a dim line between groups
 sep="  %{F$dim}|%{F-}  "
-font="-misc-fixed-bold-r-normal--18-120-100-100-c-90-iso10646-1"
+font="-misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1"
 
 command -v lemonbar >/dev/null || { echo "bar: missing package: doas apk add lemonbar" >&2; exit 1; }
 pkill -u "$(id -u)" -x lemonbar

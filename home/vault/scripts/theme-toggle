@@ -6,6 +6,7 @@
 #   theme-toggle dark     force dark
 #   theme-toggle apply    re-apply the saved mode (run at login by bspwmrc)
 #   theme-toggle status   print the current mode
+#   theme-toggle borders  only set the window border colours (run by bspwmrc)
 #
 # xsettingsd tells running GTK apps (Firefox, pcmanfm) about the new theme.
 # Alacritty reloads by itself when its colour file changes.
@@ -50,6 +51,17 @@ current() {
 	esac
 }
 
+# window borders: the focused one contrasts with the theme
+set_borders() {
+	if [ "$1" = light ]; then
+		focused="#000000" normal="#FFFFFF"
+	else
+		focused="#FFFFFF" normal="#000000"
+	fi
+	bspc config focused_border_color "$focused"
+	bspc config normal_border_color "$normal"
+}
+
 # rofi shows this name, so it always says what picking it will do
 write_entry() {
 	[ "$1" = light ] && other=dark || other=light
@@ -72,7 +84,8 @@ case "${1:-toggle}" in
 	light|dark) mode=$1 ;;
 	apply) mode=$(current) ;;
 	status) current; exit 0 ;;
-	*) fail "unknown option '$1' (use: light, dark, apply, status)" ;;
+	borders) set_borders "$(current)"; exit ;;
+	*) fail "unknown option '$1' (use: light, dark, apply, status, borders)" ;;
 esac
 
 command -v xsettingsd >/dev/null || fail "missing package: doas apk add xsettingsd adw-gtk3"
@@ -166,6 +179,8 @@ mkdir -p "$HOME/.claude/themes" &&
 
 echo "$mode" > "$state" || fail "cannot save the current mode"
 write_entry "$mode" || fail "cannot update the rofi entry"
+
+set_borders "$mode"
 
 # not on "apply": bspwmrc starts the bar itself at login
 if [ "${1:-toggle}" != apply ] && pgrep -u "$(id -u)" -x lemonbar >/dev/null; then

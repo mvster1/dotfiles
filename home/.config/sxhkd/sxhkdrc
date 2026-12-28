@@ -82,7 +82,7 @@ alt + j
 
 # alternate between the tiled and monocle layout 
 alt + z
-	bspc desktop -l next
+	[ "$(bspc query -N -d focused -n .window | wc -l)" -gt 1 ] && bspc desktop -l next
 
 # move window to next desktop
 alt + shift + k

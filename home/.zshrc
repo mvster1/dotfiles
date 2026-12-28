@@ -51,7 +51,7 @@ cppath() {
 	print -rn -- ${1:a} | xclip -selection clipboard
 }
 
-free -h
-
 # Open Claude Code in a project folder (avoids home-folder trust prompt)
 alias claude="cd ~/projects/scratch && ~/.local/bin/claude"
+
+alias py="python3"

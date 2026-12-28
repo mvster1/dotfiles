@@ -22,13 +22,13 @@ plugins=(git)
 source $ZSH/oh-my-zsh.sh
 
 # start the desktop, unless one is already running (one X session at a time)
-x() {
-	if pgrep -x Xorg >/dev/null; then
-		echo "X is already running (try ctrl + alt + F1). To end it: pkill -x xinit"
-		return 1
-	fi
-	exec startx
+x_free() {
+	pgrep -x Xorg >/dev/null || return 0
+	echo "X is already running (try ctrl + alt + F1). To end it: pkill -x xinit"
+	return 1
 }
+x() { x_free && exec /usr/bin/startx; }
+startx() { x_free && command startx "$@"; }
 bt() { # start bluetooth, wait (up to 5s) for the adapter, open bluetuith
 	doas rc-service --ifstopped bluetooth start || return
 	local i

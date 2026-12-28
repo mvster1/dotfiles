@@ -32,7 +32,7 @@ hot_cpu=85   # degrees C
 hot_ssd=70
 # two spaces inside a group of readings, a dim line between groups
 sep="  %{F$dim}|%{F-}  "
-font="-misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1"
+font="-misc-fixed-bold-r-normal--18-120-100-100-c-90-iso10646-1"
 
 command -v lemonbar >/dev/null || { echo "bar: missing package: doas apk add lemonbar" >&2; exit 1; }
 pkill -u "$(id -u)" -x lemonbar

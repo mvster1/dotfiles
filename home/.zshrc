@@ -21,7 +21,14 @@ plugins=(git)
 
 source $ZSH/oh-my-zsh.sh
 
-alias x="exec startx"
+# start the desktop, unless one is already running (one X session at a time)
+x() {
+	if pgrep -x Xorg >/dev/null; then
+		echo "X is already running (try ctrl + alt + F1). To end it: pkill -x xinit"
+		return 1
+	fi
+	exec startx
+}
 bt() { # start bluetooth, wait (up to 5s) for the adapter, open bluetuith
 	doas rc-service --ifstopped bluetooth start || return
 	local i

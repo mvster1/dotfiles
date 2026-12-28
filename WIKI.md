@@ -7,7 +7,8 @@ the code. Read this first, open only the files you need, and update this page wi
 
 - One machine: Lenovo IdeaPad Slim 3 15IRH10, Alpine Linux, dual boot with Windows.
 - User `f9c6d9` (hardcoded in `install.sh`, doas rules, `.desktop` files, `etc/acpi/lid.sh`).
-- X11 with bspwm. No display manager: log in on a console and type `x` (`exec startx`).
+- X11 with bspwm. No display manager: log in on a console and type `x` (a `.zshrc` function that runs `exec startx`, and refuses if X is
+  already running; plain `startx` is not guarded).
 - Init is OpenRC, root access is `doas`, shell is zsh. `/bin/sh` scripts run under BusyBox
   (for example `pgrep` has no `-c`, `mktemp` needs six `X`).
 - **The laptop is the source of truth.** The repository is a copy of it, refreshed with `update.sh`.
@@ -119,7 +120,7 @@ repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
 
 | File | Notes |
 |---|---|
-| `.zshrc` | oh-my-zsh `robbyrussell`; aliases `x`, `v`/`vi`/`vim` (nvim), `spotify` (spotatui), `claude` (starts in `~/projects/scratch`), `py`, `copy`; functions `bt`, `cppath`; `btoff` |
+| `.zshrc` | oh-my-zsh `robbyrussell`; function `x` (starts X once); aliases `v`/`vi`/`vim` (nvim), `spotify` (spotatui), `claude` (starts in `~/projects/scratch`), `py`, `copy`; functions `bt`, `cppath`; `btoff` |
 | `.config/nvim/init.vim` | vim-plug, auto-pairs, lspconfig, `ty` and `ruff`, format Python on save, terminal background, follows theme |
 | `.config/alacritty` | font 7.1, `Shift+Enter` sends escape + return |
 | `.config/picom/picom.conf` | glx, vsync, damage, unredirect fullscreen |

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Spotify
+Comment=Spotify player (spotatui) in a terminal
+Exec=alacritty --class spotatui --title Spotify -e /home/f9c6d9/.local/bin/spotatui
+Icon=multimedia-audio-player
+Terminal=false
+Categories=AudioVideo;Audio;
+Keywords=spotify;spotatui;music;

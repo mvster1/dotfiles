@@ -129,7 +129,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | Keys | Action |
 |---|---|
 | `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **Bluetooth**, **USB drives**, **Power menu**, **Webcam**, **Cursor theme**, **Toggle light mode** (or **Toggle dark mode**) and **Disable picom** (or **Enable picom**) |
+| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **Bluetooth**, **Spotify**, **USB drives**, **Power menu**, **Webcam**, **Cursor theme**, **Toggle light mode** (or **Toggle dark mode**) and **Disable picom** (or **Enable picom**) |
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
 | `alt + '` | screenshot |

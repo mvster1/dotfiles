@@ -112,7 +112,7 @@ in the generated files.
 
 ## Launcher entries (`home/.local/share/applications`)
 
-bluetooth-menu, cursor-menu, power-menu, usb-menu, wifi-menu, theme-toggle (generated),
+bluetooth-menu, cursor-menu, power-menu, spotify (spotatui in alacritty), usb-menu, wifi-menu, theme-toggle (generated),
 picom-toggle (generated, not in the repository), tv-panel (`~/.local/bin/tv ui`, separate private
 repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
 
@@ -150,9 +150,17 @@ repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
 
 Bluetooth is not started at boot.
 
+## Not in the repository, on purpose
+
+- Rewritten on the laptop, so `update.sh` leaves the repository copy as is: `alacritty/theme.toml`,
+  `rofi/colors.rasi`, `xsettingsd.conf`, `theme-toggle.desktop`, `icons/default/index.theme`,
+  the conservation setting in the TLP file and Mousepad's open documents. A difference there is normal.
+- Generated: `picom-toggle.desktop`, `~/.claude/themes/desktop.json`.
+- May hold logins or personal data: spotatui, Nicotine+, qBittorrent, `gh`, GTK bookmarks.
+
 ## Limits
 
-With a second X session (`startx` on another console): the lid lock only reaches `:0`, `bar`
+With a second X session (only possible by skipping the check in `.zshrc`): the lid lock only reaches `:0`, `bar`
 kills the other session's lemonbar, only one clipboard watcher runs, and the first session owns
 the sound server. This is accepted: the laptop is meant to run one session, so do not add
 support for more. If the only running session is not `:0`, the lid does not lock it.

@@ -5,8 +5,13 @@
 #     ./update.sh && git diff
 #     git add -A && git commit -m "Update" && git push
 #
-# It refreshes files that are already here, plus anything new in ~/vault/scripts.
+# It refreshes files that are already here and adds new ones from:
+#   ~/vault/scripts                everything
+#   ~/.local/bin                   scripts only, not programs or links
+#   ~/.local/share/applications    launcher entries, except generated ones
+#   ~/vault/wallpapers             only the wallpaper set in bspwmrc
 # To track another file, copy it once into home/ or etc/ at the same path.
+# The repository is public: check new files (?? in the list) before uploading.
 
 set -eu
 cd "$(dirname "$0")"
@@ -38,7 +43,31 @@ done
 sed -i 's/^STOP_CHARGE_THRESH_BAT0=.*/STOP_CHARGE_THRESH_BAT0=1/' etc/tlp.d/10-laptop.conf
 # mousepad lists the documents that were open; keep their paths out of here
 sed -i "s/^session=.*/session=['1;;+']/" home/.config/glib-2.0/settings/keyfile
-cp -p "$HOME"/vault/scripts/* home/vault/scripts/
+
+# add <file>: start tracking a new file from the home folder
+add() {
+	new=home/${1#"$HOME"/}
+	[ ! -e "$new" ] || return 0
+	mkdir -p "${new%/*}"
+	cp -p "$1" "$new"
+	echo "new: $new"
+}
+for f in "$HOME"/vault/scripts/*; do
+	[ ! -f "$f" ] || add "$f"
+done
+for f in "$HOME"/.local/bin/*; do
+	# links and compiled programs are installed by install.sh
+	[ -f "$f" ] && [ ! -L "$f" ] && [ "$(head -c 2 "$f" | tr -d '\0')" = '#!' ] || continue
+	add "$f"
+done
+for f in "$HOME"/.local/share/applications/*.desktop; do
+	case "${f##*/}" in picom-toggle.desktop|claude-code-url-handler.desktop) continue ;; esac
+	[ ! -f "$f" ] || add "$f"
+done
+wallpaper=$(sed -n 's|^feh .*\$HOME/\(vault/wallpapers/[^ "]*\).*|\1|p' "$HOME/.config/bspwm/bspwmrc" | head -n 1)
+if [ -n "$wallpaper" ] && [ -f "$HOME/$wallpaper" ]; then add "$HOME/$wallpaper"
+else echo "wallpaper in bspwmrc not found, add it by hand"; fi
+
 for f in "$HOME"/.config/mozilla/firefox/*.default-release/user.js; do
 	[ ! -e "$f" ] || cp "$f" firefox/user.js
 done

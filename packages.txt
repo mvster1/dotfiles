@@ -25,6 +25,7 @@ exiftool
 faenza-icon-theme
 fastfetch
 feh
+ffmpeg
 ffplay
 firefox-esr
 flameshot
@@ -57,6 +58,7 @@ linux-firmware-intel
 linux-lts
 mesa-dri-gallium
 mesa-vulkan-intel
+mgba
 mousepad
 mpv
 neovim
@@ -66,6 +68,7 @@ openssh
 openssl
 os-prober
 pamixer
+pavucontrol
 pcmanfm
 picom
 pipewire
@@ -85,6 +88,7 @@ setxkbmap
 simplescreenrecorder
 slock
 sof-firmware
+sqlite
 sudo
 sxhkd
 tlp

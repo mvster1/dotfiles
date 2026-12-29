@@ -139,3 +139,7 @@ alt + @F6
 alt + @F5
 	brightnessctl set 5%-
  
+
+# paste clipboard image as a file (pcmanfm)
+super + shift + @v
+	~/.local/bin/paste-img

@@ -14,8 +14,8 @@ SAVEHIST=5000
 
 export ZSH="$HOME/.oh-my-zsh"
 
-ZSH_THEME="robbyrussell"
-# ZSH_THEME="bira"
+# ZSH_THEME="robbyrussell"
+ZSH_THEME="bira"
 
 plugins=(git)
 
@@ -58,7 +58,8 @@ cppath() {
 	print -rn -- ${1:a} | xclip -selection clipboard
 }
 
-# Open Claude Code in a project folder (avoids home-folder trust prompt)
-alias claude="cd ~/projects/scratch && ~/.local/bin/claude"
-
 alias py="python3"
+
+alias claude="/home/f9c6d9/.local/bin/claude"
+
+alias archdesk="ssh 'f9c6d9@192.168.2.14'"

@@ -1,0 +1,7 @@
+#!/bin/sh
+xclip -selection clipboard -t TARGETS -o | grep -qx image/png || exit
+dir=$(mktemp -d) || exit
+f="$dir/image-$(date +%Y%m%d-%H%M%S).png"
+xclip -selection clipboard -t image/png -o > "$f"
+printf 'copy\nfile://%s' "$f" | xclip -selection clipboard -t x-special/gnome-copied-files
+xdotool key --clearmodifiers ctrl+v

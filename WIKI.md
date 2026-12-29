@@ -40,8 +40,10 @@ saved Wi-Fi networks; enables the services in `services.txt` and **disables the 
 cargo, version pinned in the script); runs `update-grub`.
 
 `update.sh`:
-- refreshes only files already in `home/`, `etc/`, `usr/`, plus everything in `~/vault/scripts`;
-  a new file elsewhere must be copied in by hand once
+- refreshes files already in `home/`, `etc/`, `usr/`
+- adds new files from `~/vault/scripts` (all), `~/.local/bin` (scripts only, not programs or
+  links), `~/.local/share/applications` (not the generated entries) and the wallpaper set in
+  `bspwmrc`; a new file elsewhere must be copied in by hand once
 - skips files rewritten by `theme-toggle` and `cursor-menu`, and `etc/doas.d/*` (root only)
 - resets battery conservation to on, and removes open document paths from the Mousepad state
 - does not commit
@@ -52,8 +54,8 @@ cargo, version pinned in the script); runs `update-grub`.
    `dbus-run-session` starts pipewire, wireplumber and pipewire-pulse if not running, runs
    `bspwm`, then stops the audio programs it started.
 2. `bspwmrc` (every start and `bspc wm -r`): wallpaper
-   (`~/vault/wallpapers/sky-salem-1920x1200.png`), ABNT2 keyboard, 10 desktops on `eDP-1`,
-   border 2, gap 8, border colors (`theme-toggle borders`), floating centered rule for feh,
+   (`~/vault/wallpapers/black.png`), ABNT2 keyboard, 10 desktops on `eDP-1`,
+   border 2, gap 0, border colors (`theme-toggle borders`), floating centered rule for feh,
    `picom-toggle apply`.
 3. Only at login (`$1` is 0): sxhkd, autolock, `theme-toggle apply`, bar, battery-warning,
    `clipboard watch`.
@@ -81,7 +83,7 @@ cargo, version pinned in the script); runs `update-grub`.
 
 `xsettingsd.conf` (GTK theme and icons), `alacritty/theme.toml`, `rofi/colors.rasi`, glow style,
 `~/.claude/themes/desktop.json`, `theme-toggle.desktop`, border colors (dark: white focused,
-black normal; light: the reverse), then restarts the bar and switches the cursor (white in dark,
+`#181818` normal; light: black focused, `#fafafa` normal, so unfocused borders do not show), then restarts the bar and switches the cursor (white in dark,
 dark in light). Neovim watches the state file and follows. Edit these colors in the script, not
 in the generated files.
 
@@ -93,6 +95,7 @@ in the generated files.
 | `alt + e` | rofi launcher |
 | `super + e` | pcmanfm |
 | `super + v` | clipboard history |
+| `super + shift + v` | paste a clipboard image as a file (`~/.local/bin/paste-img`, for pcmanfm) |
 | `alt + '` | flameshot (saves to `~/vault/screenshots`) |
 | `super + shift + x` | slock |
 | `alt + q` / `super + alt + k` | close / kill window |
@@ -120,7 +123,7 @@ repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
 
 | File | Notes |
 |---|---|
-| `.zshrc` | oh-my-zsh `robbyrussell`; functions `x`, `startx` (start X only once); aliases `v`/`vi`/`vim` (nvim), `spotify` (spotatui), `claude` (starts in `~/projects/scratch`), `py`, `copy`; functions `bt`, `cppath`; `btoff` |
+| `.zshrc` | oh-my-zsh `bira`; functions `x`, `startx` (start X only once); aliases `v`/`vi`/`vim` (nvim), `spotify` (spotatui), `claude`, `py`, `copy`, `archdesk` (ssh to the desktop); functions `bt`, `cppath`; `btoff` |
 | `.config/nvim/init.vim` | vim-plug, auto-pairs, lspconfig, `ty` and `ruff`, format Python on save, terminal background, follows theme |
 | `.config/alacritty` | font 7.1, `Shift+Enter` sends escape + return |
 | `.config/picom/picom.conf` | glx, vsync, damage, unredirect fullscreen |

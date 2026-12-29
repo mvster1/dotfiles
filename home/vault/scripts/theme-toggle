@@ -51,12 +51,13 @@ current() {
 	esac
 }
 
-# window borders: the focused one contrasts with the theme
+# window borders: the focused one contrasts with the theme, the others
+# match the terminal background so they do not show
 set_borders() {
 	if [ "$1" = light ]; then
-		focused="#000000" normal="#FFFFFF"
+		focused="#000000" normal="#fafafa"
 	else
-		focused="#FFFFFF" normal="#000000"
+		focused="#FFFFFF" normal="#181818"
 	fi
 	bspc config focused_border_color "$focused"
 	bspc config normal_border_color "$normal"

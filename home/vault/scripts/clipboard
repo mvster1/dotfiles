@@ -17,12 +17,25 @@ import subprocess
 import sys
 import time
 
-KEEP = 50                      # entries
 MAX_SIZE = 32 * 1024 * 1024    # bytes per entry
 DIR = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp/runtime-%d" % os.getuid(), "clipboard")
 TEXT = ("UTF8_STRING", "text/plain;charset=utf-8", "STRING", "text/plain")
 IMAGES = {"image/png": ".png", "image/jpeg": ".jpg", "image/bmp": ".bmp"}
 TERMINALS = ("alacritty",)     # these paste text with Ctrl+Shift+V
+
+
+def setting(name, default):
+    """A value of ~/settings."""
+    try:
+        script = os.path.expanduser("~/vault/scripts/settings")
+        return subprocess.check_output([script, "get", name], text=True).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return default
+
+
+def keep():
+    """How many entries to keep."""
+    return int(setting("clipboard_size", "50"))
 
 
 def entries():
@@ -71,7 +84,7 @@ def save():
         with open(os.path.join(DIR, ".new"), "wb") as f:
             f.write(data)
         os.rename(f.name, path)
-    for old in entries()[KEEP:]:
+    for old in entries()[keep():]:
         os.unlink(old)
 
 
@@ -167,7 +180,7 @@ def paste(x, d, win, is_text):
         return
     time.sleep(0.05)
     keys = [0xffe3, 0x76]                       # Control, v
-    if is_text and window_class(x, d, win) in TERMINALS:
+    if is_text and window_class(x, d, win) in TERMINALS + (setting("terminal", "alacritty"),):
         keys.insert(1, 0xffe1)                  # Shift
     test = ctypes.CDLL("libXtst.so.6")
     test.XTestFakeKeyEvent.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong]

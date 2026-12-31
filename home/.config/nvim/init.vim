@@ -39,3 +39,15 @@ follow()
 theme_watch = vim.uv.new_fs_event()
 theme_watch:start(state, {}, vim.schedule_wrap(follow))
 LUA
+
+" Saving ~/settings applies it (the launcher's Settings applies on closing instead)
+lua << LUA
+vim.api.nvim_create_autocmd('BufWritePost', {
+  pattern = vim.env.HOME .. '/settings',
+  callback = function()
+    if vim.env.SETTINGS_EDITING then return end
+    local out = vim.fn.system({ vim.env.HOME .. '/vault/scripts/settings', 'apply' })
+    print(vim.trim(out))
+  end,
+})
+LUA

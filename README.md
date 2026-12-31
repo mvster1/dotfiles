@@ -10,15 +10,29 @@ On anything else, read the scripts before running them.
 Paths starting with `~` are on the laptop; the same files are in [`home/`](home), [`etc/`](etc)
 and [`usr/`](usr) here.
 
-[Keys](#keys) · [Desktop](#desktop) · [Look](#look) · [Menus and tools](#menus-and-tools) ·
+[Settings](#settings) · [Keys](#keys) · [Desktop](#desktop) · [Look](#look) · [Menus and tools](#menus-and-tools) ·
 [Locking](#locking) · [Configuration](#configuration) · [Reinstalling](#reinstalling-from-zero) ·
 [Saving changes](#saving-changes)
+
+## Settings
+
+[`~/settings`](home/settings) holds the things meant to be changed, one `name=value` per line:
+dimming, wallpapers, cursors, borders, gaps, desktops, terminal and launcher fonts, bar, screen-off
+time, battery warnings, clipboard size, screenshot folder, TV timeouts, keyboard, programs and
+Firefox speeds.
+
+Saving the file in neovim applies it, as does **Settings** in the launcher (on closing). After
+another editor, run `~/vault/scripts/settings apply`. A wrong value or unknown name is reported and
+nothing changes. Battery, clipboard and TV values are read when used; Firefox needs a restart.
+
+**A value here replaces the same line in a program's own config**, so change it here.
+[`settings`](home/vault/scripts/settings) has the defaults and the code that applies them.
 
 ## Starting up
 
 1. Log in on the console and type `x`. There is no login screen.
 2. [`~/.xinitrc`](home/.xinitrc) starts the sound server (PipeWire) and bspwm.
-3. [`~/.config/bspwm/bspwmrc`](home/.config/bspwm/bspwmrc) sets the keyboard (ABNT2), 10 desktops,
+3. [`~/.config/bspwm/bspwmrc`](home/.config/bspwm/bspwmrc) sets the keyboard, desktops,
    borders and wallpaper, then starts the helpers:
 
 | Helper | Job |
@@ -71,8 +85,8 @@ window of desktop 2 and desktop 3 becomes 2, 4 becomes 3. Moving a window away d
 A desktop in one-window mode goes back to tiled when one window is left.
 
 **Dimming** ([`~/.config/picom/picom.conf`](home/.config/picom/picom.conf)): unfocused windows are
-darker, by a separate amount for light and dark mode. Rofi is never dimmed. To change the amounts,
-edit `dim_light` and `dim_dark` (0 to 1, keep the `#`) and run `~/vault/scripts/theme-toggle apply`.
+darker, by a separate amount for light and dark mode. Rofi is never dimmed. The amounts are `dim_light` and
+`dim_dark` in [Settings](#settings).
 Turn picom off in the launcher to save memory.
 
 **Bar** ([`~/vault/scripts/bar`](home/vault/scripts/bar), settings at the top): desktops (click to
@@ -83,7 +97,8 @@ date. It hides over fullscreen windows.
 
 [`theme-toggle`](home/vault/scripts/theme-toggle) switches light and dark (default dark), from the
 launcher. It changes GTK apps, terminal, rofi, bar, borders, dimming, wallpaper, cursor, Neovim, glow and
-Claude Code. **Edit colors in the script**: the files it generates are overwritten.
+Claude Code. Wallpapers, cursors, borders and dimming come from
+[Settings](#settings); other colors are in the script, and the files it generates are overwritten.
 
 | What | Where |
 |---|---|
@@ -130,8 +145,8 @@ One entry per program or part of the system: the file, then what is set in it.
 
 [`~/.config/bspwm/bspwmrc`](home/.config/bspwm/bspwmrc)
 
-- Keyboard `br` ABNT2, desktops 1 to 10 on `eDP-1`
-- Border 1 px, no gaps, split ratio 0.52, no border or gap in one-window mode
+- Keyboard, desktops on `eDP-1`, border, gaps and split ratio come from [Settings](#settings)
+- No border or gap in one-window mode
 - `feh` floating and centered
 - Starts the helpers once, at login
 
@@ -147,7 +162,7 @@ One entry per program or part of the system: the file, then what is set in it.
 
 - `glx` backend, vsync, redraws only what changed
 - Steps aside for fullscreen windows
-- Dimming: `# dim_light` and `# dim_dark`; `theme-toggle` copies the one in use to `inactive-dim`
+- Dimming: `theme-toggle` writes `inactive-dim` from [Settings](#settings)
 - Rofi is excluded (`focus-exclude`)
 
 ### alacritty

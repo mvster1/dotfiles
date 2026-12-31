@@ -5,6 +5,10 @@
 #  - Goes back to the tiled layout when a monocle desktop is left with one window
 #    or none, so that window gets its border back (alt+z does nothing then).
 
+# only one copy at a time
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/desktop-watch.lock"
+flock -n 9 || exit 0
+
 # compact <emptied desktop>
 compact() {
 	bspc query -N -d "$1" -n .window >/dev/null && return # not empty

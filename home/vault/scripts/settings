@@ -1,0 +1,193 @@
+#!/bin/sh
+# settings: applies ~/settings, the one file with the things meant to be changed.
+#
+#   settings            edit ~/settings, then apply it
+#   settings apply      check the file and apply it
+#   settings get NAME   print one value (used by the other scripts)
+#   settings run NAME   start the program named by a setting (used by sxhkdrc)
+#   settings login      apply what bspwm needs at start (run by bspwmrc)
+#
+# A new setting needs a line in table() below, a line in ~/settings, and code
+# that uses it. A missing or wrong value falls back to the default here.
+
+file="$HOME/settings"
+scripts="$HOME/vault/scripts"
+config="${XDG_CONFIG_HOME:-$HOME/.config}"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/settings-cursor"
+walls="~/vault/wallpapers"
+
+# name|type|default
+table() {
+	cat <<TABLE
+dim_light|fraction|0.30
+dim_dark|fraction|0.40
+wallpaper_light|file|$walls/sunbather-wallpaper-light.png
+wallpaper_dark|file|$walls/sunbather-wallpaper-dark.png
+cursor_light|cursor|capitaine-cursors-dark
+cursor_dark|cursor|capitaine-cursors-light
+border_focused_light|color|#000000
+border_normal_light|color|#fafafa
+border_focused_dark|color|#ffffff
+border_normal_dark|color|#181818
+border_width|int|1
+window_gap|int|0
+split_ratio|ratio|0.52
+desktops|desktops|10
+terminal_font_size|number|7.1
+terminal_padding|int|10
+terminal_scroll|int|1
+launcher_font|text|Hack 12
+bar_height|int|26
+bar_line|int|3
+bar_at_login|yesno|no
+bar_low_battery|int|15
+bar_hot_cpu|int|85
+bar_hot_ssd|int|70
+bar_light_background|color|#fafafb
+bar_light_text|color|#2e3436
+bar_light_dim|color|#77767b
+bar_light_accent|color|#000000
+bar_light_alert|color|#c01c28
+bar_dark_background|color|#000000
+bar_dark_text|color|#e0e0e0
+bar_dark_dim|color|#6e6b6b
+bar_dark_accent|color|#ffffff
+bar_dark_alert|color|#e05555
+screen_off_minutes|int|10
+battery_warn_first|int|10
+battery_warn_last|int|5
+clipboard_size|positive|50
+screenshot_folder|folder|~/vault/screenshots
+tv_pc_idle_minutes|positive|3
+tv_phone_idle_minutes|positive|5
+keyboard_model|word|abnt2
+keyboard_layout|word|br
+keyboard_variant|optional|abnt2
+terminal|program|alacritty
+file_manager|program|pcmanfm
+firefox_scroll|positive|100
+firefox_touchpad|number|30.0
+TABLE
+}
+
+expand() { case "$1" in "~/"*) printf '%s\n' "$HOME/${1#??}" ;; *) printf '%s\n' "$1" ;; esac; }
+matches() { printf '%s\n' "$1" | grep -qxE "$2"; }
+
+valid() { # type value
+	case "$1" in
+		fraction) matches "$2" '0(\.[0-9]+)?|1(\.0+)?' ;;
+		ratio) matches "$2" '0\.[0-9]*[1-9][0-9]*' ;;
+		int) matches "$2" '[0-9]{1,4}' ;;
+		positive) matches "$2" '[1-9][0-9]{0,3}' ;;
+		desktops) matches "$2" '[1-9]|10' ;;
+		number) matches "$2" '[0-9]+(\.[0-9]+)?' ;;
+		color) matches "$2" '#[0-9a-fA-F]{6}' ;;
+		yesno) matches "$2" 'yes|no' ;;
+		word) matches "$2" '[A-Za-z0-9_-]+' ;;
+		optional) matches "$2" '[A-Za-z0-9_-]*' ;;
+		text) matches "$2" '[A-Za-z0-9 ._-]+' ;;
+		file) [ -f "$(expand "$2")" ] ;;
+		folder) matches "$2" '(~/|/)[^|&\\]*' ;;
+		program) matches "$2" '[A-Za-z0-9._+-]+' && command -v "$2" >/dev/null ;;
+		cursor) for d in "$HOME/.local/share/icons" /usr/share/icons; do
+				[ -n "$2" ] && [ -d "$d/$2/cursors" ] && return 0
+			done; return 1 ;;
+	esac
+}
+
+# the value written in the file, without spaces around it
+written() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$file" 2>/dev/null | sed 's/[[:space:]]*$//' | tail -n 1; }
+has() { grep -qE "^[[:space:]]*$1[[:space:]]*=" "$file" 2>/dev/null; }
+
+get() {
+	line=$(table | grep "^$1|") || { echo "settings: unknown name '$1'" >&2; return 1; }
+	line=${line#*|}
+	type=${line%%|*} value=${line#*|}
+	if has "$1"; then
+		new=$(written "$1")
+		valid "$type" "$new" && value=$new
+	fi
+	expand "$value"
+}
+
+# prints what is wrong with the file; succeeds if nothing is
+check() {
+	[ -r "$file" ] || { echo "$file is missing"; return 1; }
+	bad=$(grep -vE '^[[:space:]]*(#|$)' "$file" | while IFS= read -r l; do
+		case "$l" in *=*) ;; *) echo "not name=value: $l"; continue ;; esac
+		name=$(printf '%s' "${l%%=*}" | tr -d '[:space:]')
+		line=$(table | grep "^$name|") || { echo "unknown name: $name"; continue; }
+		line=${line#*|}
+		value=$(written "$name")
+		valid "${line%%|*}" "$value" || echo "wrong value: $name=$value"
+	done)
+	[ -z "$bad" ] || { printf '%s\n' "$bad"; return 1; }
+}
+
+# keyboard, desktops, window borders and screen timeout
+desktop() {
+	setxkbmap -model "$(get keyboard_model)" -layout "$(get keyboard_layout)" -variant "$(get keyboard_variant)"
+	# shellcheck disable=SC2046
+	bspc monitor eDP-1 -d $(seq 1 "$(get desktops)")
+	bspc config border_width "$(get border_width)"
+	bspc config window_gap "$(get window_gap)"
+	bspc config split_ratio "$(get split_ratio)"
+	off=$(($(get screen_off_minutes) * 60))
+	xset s "$off"
+	xset dpms "$off" "$off" "$off"
+}
+
+# the lines of other programs' own config files
+files() {
+	sed -i "s/^size *=.*/size=$(get terminal_font_size)/
+		s/^padding *=.*/padding = { x = $(get terminal_padding), y = $(get terminal_padding) }/
+		s/^multiplier *=.*/multiplier = $(get terminal_scroll)/" "$config/alacritty/alacritty.toml"
+	sed -i "s/^\* *{ *font:.*/* { font: \"$(get launcher_font)\"; }/" "$config/rofi/config.rasi"
+	folder=$(get screenshot_folder)
+	mkdir -p "$folder"
+	sed -i "s|^savePath=.*|savePath=$folder|" "$config/flameshot/flameshot.ini"
+	for js in "$config"/mozilla/firefox/*.default-release/user.js; do
+		[ -f "$js" ] || continue
+		sed -i "s/\(\"mousewheel.default.delta_multiplier_y\", \)[^)]*/\1$(get firefox_scroll)/
+			s/\(\"apz.gtk.pangesture.pixel_delta_mode_multiplier\", \)[^)]*/\1\"$(get firefox_touchpad)\"/" "$js"
+	done
+}
+
+apply() {
+	# a terminal closing right after must not take the restarted bar with it
+	trap '' HUP
+	check || return 1
+	desktop
+	files
+	# colours, wallpaper, borders and dimming of the current mode
+	"$scripts/theme-toggle" apply
+	# only when changed here, so a cursor picked in the menu is not undone
+	mode=$("$scripts/theme-toggle" status)
+	cursor=$(get "cursor_$mode")
+	if [ "$cursor" != "$(cat "$state" 2>/dev/null)" ]; then
+		"$scripts/cursor-menu" "$cursor" && mkdir -p "${state%/*}" && echo "$cursor" > "$state"
+	fi
+	if pgrep -u "$(id -u)" -x lemonbar >/dev/null; then
+		setsid "$scripts/bar" >/dev/null 2>&1 </dev/null &
+	fi
+}
+
+case "${1:-edit}" in
+	get) get "$2" ;;
+	run) program=$(get "$2") && exec "$program" ;;
+	apply) apply && echo "settings applied" ;;
+	login)
+		desktop
+		files
+		if [ "$(get bar_at_login)" = yes ] && ! pgrep -x lemonbar >/dev/null; then
+			setsid "$scripts/bar" >/dev/null 2>&1 </dev/null &
+		fi ;;
+	edit)
+		while :; do
+			SETTINGS_EDITING=1 nvim "$file"
+			apply && break
+			printf '\nNothing was changed. Enter: edit again, ctrl + c: leave '
+			read -r _ || break
+		done ;;
+	*) echo "usage: settings [edit|apply|login|get NAME|run NAME]" >&2; exit 2 ;;
+esac

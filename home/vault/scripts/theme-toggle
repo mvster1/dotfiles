@@ -22,9 +22,8 @@ light_theme="adw-gtk3"
 dark_theme="adw-gtk3-dark"
 light_icons="Faenza"
 dark_icons="Faenza-Dark-Folders"
-# the cursor contrasts with the theme: dark on light, white on dark
-light_cursor="capitaine-cursors-dark"
-dark_cursor="capitaine-cursors-light"
+# cursors, wallpapers, border colours and dimming come from ~/settings
+setting() { "$HOME/vault/scripts/settings" get "$1"; }
 default_mode="dark"
 
 config="${XDG_CONFIG_HOME:-$HOME/.config}"
@@ -52,33 +51,24 @@ current() {
 	esac
 }
 
-# window borders: the focused one contrasts with the theme, the others
-# match the terminal background so they do not show
+# window borders
 set_borders() {
-	if [ "$1" = light ]; then
-		focused="#000000" normal="#fafafa"
-	else
-		focused="#FFFFFF" normal="#181818"
-	fi
-	bspc config focused_border_color "$focused"
-	bspc config normal_border_color "$normal"
+	bspc config focused_border_color "$(setting "border_focused_$1")"
+	bspc config normal_border_color "$(setting "border_normal_$1")"
 }
 
 # dimming: rewrites the value in picom.conf, and tells a running picom to reload
 set_dim() {
-	# the two values are the "# dim_light" and "# dim_dark" lines of picom.conf
 	conf="$config/picom/picom.conf"
-	dim=$(sed -n "s/^# dim_$1 = \([0-9.]*\).*/\1/p" "$conf" 2>/dev/null)
-	[ -n "$dim" ] || return 0
+	dim=$(setting "dim_$1")
 	grep -qx "inactive-dim = $dim;" "$conf" 2>/dev/null && return
 	sed -i "s/^inactive-dim = .*/inactive-dim = $dim;/" "$conf" || return
 	pgrep -u "$(id -u)" -x picom >/dev/null || return 0
 	pkill -USR1 -u "$(id -u)" -x picom	# reload in place, faster than a restart
 }
 
-# wallpaper: one copy of the sunbather image per mode
 set_wallpaper() {
-	feh --no-fehbg --bg-fill "$HOME/vault/wallpapers/sunbather-wallpaper-$1.png"
+	feh --no-fehbg --bg-fill "$(setting "wallpaper_$1")"
 }
 
 # rofi shows this name, so it always says what picking it will do
@@ -115,7 +105,7 @@ command -v xsettingsd >/dev/null || fail "missing package: doas apk add xsetting
 
 [ "$mode" = light ] && theme=$light_theme || theme=$dark_theme
 [ "$mode" = light ] && icons=$light_icons || icons=$dark_icons
-[ "$mode" = light ] && cursor=$light_cursor || cursor=$dark_cursor
+cursor=$(setting "cursor_$mode")
 mkdir -p "$config/xsettingsd" "$config/alacritty" "$config/rofi" "$state_dir" || fail "cannot create config folders"
 
 printf 'Net/ThemeName "%s"\nNet/IconThemeName "%s"\n' "$theme" "$icons" > "$xs_conf" || fail "cannot write $xs_conf"

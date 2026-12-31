@@ -20,18 +20,22 @@
 #   setsid ~/vault/scripts/bar >/dev/null 2>&1 &
 # Needs the packages: lemonbar (bitmap fonts only, so Hack does not work here), xdotool
 
-height=26
+# sizes, colours and limits come from ~/settings
+set_() { "$HOME/vault/scripts/settings" get "$1"; }
+height=$(set_ bar_height)
+# thickness of the line under a desktop number
+line=$(set_ bar_line)
 # colours follow light/dark mode; theme-toggle restarts the bar when it changes
 # accent: current desktop, and the underline of desktops with windows
-if [ "$("$HOME/vault/scripts/theme-toggle" status 2>/dev/null)" = light ]; then
-	bg="#FFFAFAFB" fg="#FF2E3436" dim="#FF77767B" accent="#FF000000" alert="#FFC01C28"
-else
-	bg="#FF000000" fg="#FFE0E0E0" dim="#FF6E6B6B" accent="#FFFFFFFF" alert="#FFE05555"
-fi
-low_battery=15
+mode=$("$HOME/vault/scripts/theme-toggle" status 2>/dev/null)
+[ "$mode" = light ] || mode=dark
+# lemonbar wants #AARRGGBB
+color() { c=$(set_ "bar_${mode}_$1"); echo "#FF${c#?}"; }
+bg=$(color background) fg=$(color text) dim=$(color dim) accent=$(color accent) alert=$(color alert)
+low_battery=$(set_ bar_low_battery)
 wifi=wlan0
-hot_cpu=85   # degrees C
-hot_ssd=70
+hot_cpu=$(set_ bar_hot_cpu)
+hot_ssd=$(set_ bar_hot_ssd)
 # two spaces inside a group of readings, a dim line between groups
 sep="  %{F$dim}|%{F-}  "
 font="-misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1"
@@ -49,6 +53,8 @@ kids=""
 for p in $old; do kids="$kids $(pgrep -P "$p")"; done
 [ -n "$old" ] && kill $old $kids 2>/dev/null
 pkill -u "$(id -u)" -x lemonbar
+# bspwm only ever grows the space for a bar, so free it before a shorter one
+bspc config -m eDP-1 top_padding 0
 
 # prints "W<state>" whenever a desktop or window changes
 desktops() {
@@ -288,5 +294,5 @@ feed() {
 	for p in $listeners; do pkill -P "$p"; kill "$p" 2>/dev/null; done
 }
 
-feed | render | lemonbar -p -n bar -g "x$height" -u 3 -f "$font" -B "$bg" -F "$fg" |
+feed | render | lemonbar -p -n bar -g "x$height" -u "$line" -f "$font" -B "$bg" -F "$fg" |
 	while read -r name; do bspc desktop -f "$name"; done   # lemonbar prints the clicked desktop

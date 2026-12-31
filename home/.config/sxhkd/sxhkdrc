@@ -1,14 +1,14 @@
 #!/bin/sh
 
 control + alt + t
-	alacritty
+	~/vault/scripts/settings run terminal
 
 # program launcher
 alt + e
 	rofi -show drun
 
 super + e
-	pcmanfm
+	~/vault/scripts/settings run file_manager
 
 # clipboard history
 super + v

@@ -1,0 +1,67 @@
+dim_light=0.15
+dim_dark=0.40
+
+wallpaper_light=~/vault/wallpapers/sunbather-wallpaper-light.png
+wallpaper_dark=~/vault/wallpapers/sunbather-wallpaper-dark.png
+
+cursor_light=capitaine-cursors-dark
+cursor_dark=capitaine-cursors-light
+
+border_focused_light=#000000
+border_focused_dark=#ffffff
+border_normal_light=#fafafa
+border_normal_dark=#181818
+
+# Windows. desktops: 1 to 10
+border_width=1
+window_gap=0
+split_ratio=0.52
+desktops=10
+
+# Terminal and launcher
+terminal_font_size=7.1
+terminal_padding=10
+terminal_scroll=1
+launcher_font=Hack 12
+
+bar_height=26
+bar_line=2
+bar_at_login=yes
+bar_low_battery=10
+bar_hot_cpu=85
+bar_hot_ssd=70
+
+# bar light/dark look
+bar_light_background=#fafafb
+bar_light_text=#2e3436
+bar_light_dim=#77767b
+bar_light_accent=#000000
+bar_light_alert=#c01c28
+bar_dark_background=#000000
+bar_dark_text=#e0e0e0
+bar_dark_dim=#6e6b6b
+bar_dark_accent=#ffffff
+bar_dark_alert=#e05555
+
+# Screen off after idle (0 = never) and battery warnings (percent)
+screen_off_minutes=10
+battery_warn_first=10
+battery_warn_last=5
+
+# Tools
+clipboard_size=50
+screenshot_folder=~/vault/screenshots
+tv_pc_idle_minutes=3
+tv_phone_idle_minutes=5
+
+keyboard_model=abnt2
+keyboard_layout=br
+keyboard_variant=abnt2
+
+# Programs opened by ctrl+alt+t and super+e
+terminal=alacritty
+file_manager=pcmanfm
+
+# Firefox speeds; restart Firefox to see them
+firefox_scroll=100
+firefox_touchpad=30.0

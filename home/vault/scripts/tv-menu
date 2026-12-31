@@ -45,9 +45,9 @@ pick=$( { echo "$a"; echo "$b"; [ -n "$phone" ] && echo "Show phone link"; } |
 	rofi -dmenu -i -no-custom -p "tv" -mesg "$msg") || exit 0
 
 case "$pick" in
-	"Open PC panel") start pc --idle 3 --port "$pc_port" ;;
+	"Open PC panel") start pc --idle "$("$HOME/vault/scripts/settings" get tv_pc_idle_minutes)" --port "$pc_port" ;;
 	"Close PC panel") kill $pc ;;
-	"Start phone server") start phone --lan --idle 5 --no-open --port "$phone_port" ;;
+	"Start phone server") start phone --lan --idle "$("$HOME/vault/scripts/settings" get tv_phone_idle_minutes)" --no-open --port "$phone_port" ;;
 	"Stop phone server") kill $phone ;;
 	"Show phone link") show_link ;;
 esac

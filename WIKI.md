@@ -66,6 +66,14 @@ one window or none is left.
 
 `.profile` and `.zshrc` set the same XDG variables for console shells.
 
+## Settings (`home/settings`, installed in `~/settings`)
+
+`vault/scripts/settings` owns the names, types and defaults (`table()`), validates, and applies.
+Scripts read values with `settings get NAME`. `apply` rewrites lines in `alacritty.toml`,
+`rofi/config.rasi`, `flameshot.ini` and Firefox `user.js`, then runs `theme-toggle apply` and
+restarts the bar. `bspwmrc` runs `settings login`. A new setting needs `table()`, the file and the
+code that uses it.
+
 ## Scripts (`home/vault/scripts`, installed in `~/vault/scripts`)
 
 | Script | What it does | Run by | State and helpers |
@@ -133,7 +141,7 @@ repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
 | `.zshrc` | oh-my-zsh `bira`; functions `x`, `startx` (start X only once); aliases `v`/`vi`/`vim` (nvim), `spotify` (spotatui), `claude`, `py`, `copy`, `archdesk` (ssh to the desktop); functions `bt`, `cppath`; `btoff` |
 | `.config/nvim/init.vim` | vim-plug, auto-pairs, lspconfig, `ty` and `ruff`, format Python on save, terminal background, follows theme |
 | `.config/alacritty` | font 7.1, `Shift+Enter` sends escape + return |
-| `.config/picom/picom.conf` | glx, vsync, damage, unredirect fullscreen, dims unfocused windows (not rofi); `theme-toggle` sets `inactive-dim` from the `# dim_light` / `# dim_dark` lines |
+| `.config/picom/picom.conf` | glx, vsync, damage, unredirect fullscreen, dims unfocused windows (not rofi); `theme-toggle` sets `inactive-dim` from the `dim_light` / `dim_dark` settings |
 | `.config/rofi/config.rasi` | android_notification theme, Hack 12 |
 | `.config/fontconfig/fonts.conf` | Hack for monospace, sans and system-ui; SF Pro Text for serif (installed by hand) |
 | `.config/mimeapps.list` | images to feh, text and code to mousepad, web to Firefox ESR |

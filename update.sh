@@ -52,6 +52,7 @@ add() {
 	cp -p "$1" "$new"
 	echo "new: $new"
 }
+add "$HOME/settings"
 for f in "$HOME"/vault/scripts/*; do
 	[ ! -f "$f" ] || add "$f"
 done
@@ -65,7 +66,7 @@ for f in "$HOME"/.local/share/applications/*.desktop; do
 	[ ! -f "$f" ] || add "$f"
 done
 for mode in light dark; do
-	f=$HOME/vault/wallpapers/sunbather-wallpaper-$mode.png
+	f=$("$HOME/vault/scripts/settings" get "wallpaper_$mode")
 	if [ -f "$f" ]; then add "$f"
 	else echo "wallpaper not found, add it by hand: $f"; fi
 done

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Settings
+Comment=Edit and apply ~/settings
+Exec=alacritty -e /home/f9c6d9/vault/scripts/settings edit
+Icon=preferences-system
+Terminal=false
+Categories=Settings;
+Keywords=config;preferences;

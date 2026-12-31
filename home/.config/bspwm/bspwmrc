@@ -3,16 +3,10 @@
 "$HOME/vault/scripts/theme-toggle" wallpaper
 xsetroot -cursor_name left_ptr # arrow on the empty desktop (theme: ~/.local/share/icons/default)
 
-# keyboard layout
-setxkbmap -model abnt2 -layout br -variant abnt2
-
-# workspaces
-bspc monitor eDP-1 -d 1 2 3 4 5 6 7 8 9 10
+# keyboard, desktops, borders and screen timeout: from ~/settings
+"$HOME/vault/scripts/settings" login
 
 # nodes
-bspc config border_width 1
-bspc config window_gap 0
-bspc config split_ratio 0.52
 bspc config borderless_monocle true
 bspc config gapless_monocle true
 

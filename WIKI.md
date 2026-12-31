@@ -55,12 +55,14 @@ cargo, version pinned in the script); runs `update-grub`.
    `bspwm`, then stops the audio programs it started.
 2. `bspwmrc` (every start and `bspc wm -r`): wallpaper
    (`theme-toggle wallpaper`), ABNT2 keyboard, 10 desktops on `eDP-1`,
-   border 2, gap 0, border colors (`theme-toggle borders`), floating centered rule for feh,
+   border 1, gap 0, border colors (`theme-toggle borders`), floating centered rule for feh,
    `picom-toggle apply`.
-3. Only at login (`$1` is 0): sxhkd, `unmonocle`, autolock, `theme-toggle apply`,
+3. Only at login (`$1` is 0): sxhkd, `unmonocle`, `compact-desktops`, autolock, `theme-toggle apply`,
    battery-warning, `clipboard watch`. The bar is not started: `alt + b` shows it.
 
 `~/.config/bspwm/unmonocle` returns a monocle desktop to tiled when one window or none is left.
+`~/.config/bspwm/compact-desktops` keeps the desktops in sequence: when the last window of one is
+closed, the windows of the later desktops move back.
 
 `.profile` and `.zshrc` set the same XDG variables for console shells.
 

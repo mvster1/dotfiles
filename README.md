@@ -136,7 +136,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | `alt + '` | screenshot |
 | `alt + b` | hide or show the bar |
 | `super + shift + x` | lock the screen |
-| `alt + q` | close window |
+| `alt + q` | close window; an emptied desktop is filled by the ones after it |
 | `alt + tab` | last used window; hold `alt` and keep tapping `tab` for the others (`shift`: backwards) |
 | `alt + j` / `alt + k` | previous / next desktop |
 | `super + 1` to `super + 9`, `super + 0` | go to desktop 1 to 10 (or click it in the bar) |

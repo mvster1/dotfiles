@@ -1,0 +1,23 @@
+#!/bin/sh
+# When the last window of a desktop is closed, pulls the windows of the desktops
+# after it back, so the used desktops stay in sequence. Started at login by bspwmrc.
+
+bspc subscribe node_remove | while read -r _ _ gap _; do
+	bspc query -N -d "$gap" -n .window >/dev/null && continue # not empty
+	focused=$(bspc query -D -d focused) follow= free= passed=
+	for d in $(bspc query -D -m "$(bspc query -M -d "$gap")"); do
+		[ "$d" = "$gap" ] && passed=1 free=$d && continue
+		[ -n "$passed" ] || continue
+		bspc query -N -d "$d" -n .window >/dev/null || continue
+		# move the whole tree, so the splits and the layout stay the same
+		layout=tiled
+		bspc query -T -d "$d" | grep -q '"userLayout":"monocle"' && layout=monocle
+		bspc node "@$d:/" -d "$free"
+		bspc desktop "$free" -l "$layout"
+		bspc desktop "$d" -l tiled
+		[ "$d" = "$focused" ] && follow=$free
+		# the next free desktop is the one right after the one just filled
+		free=$(bspc query -D -d "$free#next.local")
+	done
+	[ -z "$follow" ] || bspc desktop -f "$follow"
+done

@@ -64,6 +64,18 @@ set_borders() {
 	bspc config normal_border_color "$normal"
 }
 
+# dimming: rewrites the value in picom.conf, and tells a running picom to reload
+set_dim() {
+	# the two values are the "# dim_light" and "# dim_dark" lines of picom.conf
+	conf="$config/picom/picom.conf"
+	dim=$(sed -n "s/^# dim_$1 = \([0-9.]*\).*/\1/p" "$conf" 2>/dev/null)
+	[ -n "$dim" ] || return 0
+	grep -qx "inactive-dim = $dim;" "$conf" 2>/dev/null && return
+	sed -i "s/^inactive-dim = .*/inactive-dim = $dim;/" "$conf" || return
+	pgrep -u "$(id -u)" -x picom >/dev/null || return 0
+	pkill -USR1 -u "$(id -u)" -x picom	# reload in place, faster than a restart
+}
+
 # wallpaper: one copy of the sunbather image per mode
 set_wallpaper() {
 	feh --no-fehbg --bg-fill "$HOME/vault/wallpapers/sunbather-wallpaper-$1.png"
@@ -95,6 +107,9 @@ case "${1:-toggle}" in
 	wallpaper) set_wallpaper "$(current)"; exit 0 ;;
 	*) fail "unknown option '$1' (use: light, dark, apply, status, borders, wallpaper)" ;;
 esac
+
+# first, so the dimming changes right away
+set_dim "$mode"
 
 command -v xsettingsd >/dev/null || fail "missing package: doas apk add xsettingsd adw-gtk3"
 

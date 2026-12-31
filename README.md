@@ -71,7 +71,9 @@ window of desktop 2 and desktop 3 becomes 2, 4 becomes 3. Moving a window away d
 A desktop in one-window mode goes back to tiled when one window is left.
 
 **Dimming** ([`~/.config/picom/picom.conf`](home/.config/picom/picom.conf)): unfocused windows are
-8% darker (`inactive-dim`). Turn picom off in the launcher to save memory.
+darker, by a separate amount for light and dark mode. Rofi is never dimmed. To change the amounts,
+edit `dim_light` and `dim_dark` (0 to 1, keep the `#`) and run `~/vault/scripts/theme-toggle apply`.
+Turn picom off in the launcher to save memory.
 
 **Bar** ([`~/vault/scripts/bar`](home/vault/scripts/bar), settings at the top): desktops (click to
 switch), CPU, memory, temperatures, disk, Wi-Fi, Bluetooth, volume, mic, brightness, battery,
@@ -80,7 +82,7 @@ date. It hides over fullscreen windows.
 ## Look
 
 [`theme-toggle`](home/vault/scripts/theme-toggle) switches light and dark (default dark), from the
-launcher. It changes GTK apps, terminal, rofi, bar, borders, wallpaper, cursor, Neovim, glow and
+launcher. It changes GTK apps, terminal, rofi, bar, borders, dimming, wallpaper, cursor, Neovim, glow and
 Claude Code. **Edit colors in the script**: the files it generates are overwritten.
 
 | What | Where |
@@ -145,7 +147,8 @@ One entry per program or part of the system: the file, then what is set in it.
 
 - `glx` backend, vsync, redraws only what changed
 - Steps aside for fullscreen windows
-- Dims unfocused windows by 8% (`inactive-dim = 0.08`)
+- Dimming: `# dim_light` and `# dim_dark`; `theme-toggle` copies the one in use to `inactive-dim`
+- Rofi is excluded (`focus-exclude`)
 
 ### alacritty
 

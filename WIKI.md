@@ -88,7 +88,7 @@ one window or none is left.
 ### What theme-toggle rewrites
 
 `xsettingsd.conf` (GTK theme and icons), `alacritty/theme.toml`, `rofi/colors.rasi`, glow style,
-`~/.claude/themes/desktop.json`, `theme-toggle.desktop`, the wallpaper
+`~/.claude/themes/desktop.json`, `theme-toggle.desktop`, `inactive-dim` in `picom.conf` (then reloads picom with SIGUSR1), the wallpaper
 (`sunbather-wallpaper-light.png` or `-dark.png`), border colors (dark: white focused,
 `#181818` normal; light: black focused, `#fafafa` normal, so unfocused borders do not show), then restarts the bar and switches the cursor (white in dark,
 dark in light). Neovim watches the state file and follows. Edit these colors in the script, not
@@ -133,7 +133,7 @@ repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
 | `.zshrc` | oh-my-zsh `bira`; functions `x`, `startx` (start X only once); aliases `v`/`vi`/`vim` (nvim), `spotify` (spotatui), `claude`, `py`, `copy`, `archdesk` (ssh to the desktop); functions `bt`, `cppath`; `btoff` |
 | `.config/nvim/init.vim` | vim-plug, auto-pairs, lspconfig, `ty` and `ruff`, format Python on save, terminal background, follows theme |
 | `.config/alacritty` | font 7.1, `Shift+Enter` sends escape + return |
-| `.config/picom/picom.conf` | glx, vsync, damage, unredirect fullscreen, dims unfocused windows by 8% |
+| `.config/picom/picom.conf` | glx, vsync, damage, unredirect fullscreen, dims unfocused windows (not rofi); `theme-toggle` sets `inactive-dim` from the `# dim_light` / `# dim_dark` lines |
 | `.config/rofi/config.rasi` | android_notification theme, Hack 12 |
 | `.config/fontconfig/fonts.conf` | Hack for monospace, sans and system-ui; SF Pro Text for serif (installed by hand) |
 | `.config/mimeapps.list` | images to feh, text and code to mousepad, web to Firefox ESR |

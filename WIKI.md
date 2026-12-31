@@ -57,12 +57,12 @@ cargo, version pinned in the script); runs `update-grub`.
    (`theme-toggle wallpaper`), ABNT2 keyboard, 10 desktops on `eDP-1`,
    border 1, gap 0, border colors (`theme-toggle borders`), floating centered rule for feh,
    `picom-toggle apply`.
-3. Only at login (`$1` is 0): sxhkd, `unmonocle`, `compact-desktops`, autolock, `theme-toggle apply`,
+3. Only at login (`$1` is 0): sxhkd, `desktop-watch`, `theme-toggle apply`,
    battery-warning, `clipboard watch`. The bar is not started: `alt + b` shows it.
 
-`~/.config/bspwm/unmonocle` returns a monocle desktop to tiled when one window or none is left.
-`~/.config/bspwm/compact-desktops` keeps the desktops in sequence: when the last window of one is
-closed, the windows of the later desktops move back.
+`~/.config/bspwm/desktop-watch` keeps the desktops in sequence (when the last window of one is
+closed, the windows of the later desktops move back) and returns a monocle desktop to tiled when
+one window or none is left.
 
 `.profile` and `.zshrc` set the same XDG variables for console shells.
 
@@ -79,7 +79,8 @@ closed, the windows of the later desktops move back.
 | `picom-toggle` | `on`, `off`, `apply`, `status`, no argument toggles | rofi, bspwmrc | `$XDG_STATE_HOME/picom-mode` (default on); writes `picom-toggle.desktop` |
 | `power-menu` | TLP mode and battery conservation | rofi | `doas tlp`, `doas conservation` |
 | `theme-toggle` | light/dark (default dark); `light`, `dark`, `apply`, `status`, `borders`, `wallpaper` | rofi, bspwmrc | `$XDG_STATE_HOME/theme-mode` |
-| `tv-menu` | start and stop the TV panel on this PC and the server for the phone; shows the phone link | rofi | `~/.local/bin/tv`, token in `~/.config/tv-ui` |
+| `screenshot` | runs flameshot, hands a copied image to `xclip`, then closes flameshot | `alt + '` | |
+| `tv-menu` | start and stop the TV panel on this PC and the server for the phone; shows the phone link; the servers stop a few minutes after the page is closed | rofi | `~/.local/bin/tv`, token in `~/.config/tv-ui` |
 | `usb-menu` | open and eject USB drives | rofi | `doas usb-mount` |
 | `view-image` | feh on one image (arrows browse the folder) or on several | `feh.desktop` | |
 | `wifi-menu` | scan, connect, forget, using `wpa_cli` on `wlan0`; no enterprise logins | rofi | wpa_supplicant config |
@@ -102,7 +103,7 @@ in the generated files.
 | `super + e` | pcmanfm |
 | `super + v` | clipboard history |
 | `super + shift + v` | paste a clipboard image as a file (`~/.local/bin/paste-img`, for pcmanfm) |
-| `alt + '` | flameshot (saves to `~/vault/screenshots`) |
+| `alt + '` | `screenshot`: flameshot (saves to `~/vault/screenshots`) |
 | `super + shift + x` | slock |
 | `alt + q` / `super + alt + k` | close / kill window |
 | `alt + j` / `alt + k` | previous / next desktop |
@@ -132,7 +133,7 @@ repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
 | `.zshrc` | oh-my-zsh `bira`; functions `x`, `startx` (start X only once); aliases `v`/`vi`/`vim` (nvim), `spotify` (spotatui), `claude`, `py`, `copy`, `archdesk` (ssh to the desktop); functions `bt`, `cppath`; `btoff` |
 | `.config/nvim/init.vim` | vim-plug, auto-pairs, lspconfig, `ty` and `ruff`, format Python on save, terminal background, follows theme |
 | `.config/alacritty` | font 7.1, `Shift+Enter` sends escape + return |
-| `.config/picom/picom.conf` | glx, vsync, damage, unredirect fullscreen |
+| `.config/picom/picom.conf` | glx, vsync, damage, unredirect fullscreen, dims unfocused windows by 8% |
 | `.config/rofi/config.rasi` | android_notification theme, Hack 12 |
 | `.config/fontconfig/fonts.conf` | Hack for monospace, sans and system-ui; SF Pro Text for serif (installed by hand) |
 | `.config/mimeapps.list` | images to feh, text and code to mousepad, web to Firefox ESR |

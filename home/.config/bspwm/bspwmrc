@@ -31,9 +31,7 @@ bspc rule -a feh state=floating center=on
 # programs that must start only once: $1 is 0 on login, non-zero after "bspc wm -r"
 if [ "${1:-0}" -eq 0 ]; then
 	sxhkd -c "$HOME/.config/sxhkd/sxhkdrc" &
-	"$HOME/.config/bspwm/unmonocle" &
-	"$HOME/.config/bspwm/compact-desktops" &
-	"$HOME/.config/bspwm/autolock" &
+	"$HOME/.config/bspwm/desktop-watch" &
 	"$HOME/vault/scripts/theme-toggle" apply &
 	"$HOME/vault/scripts/battery-warning" >/dev/null 2>&1 &
 	"$HOME/vault/scripts/clipboard" watch >/dev/null 2>&1 &

@@ -21,5 +21,5 @@ while xset q >/dev/null 2>&1; do
 			fi
 		done
 	fi
-	sleep 30
+	sleep 60
 done

@@ -14,6 +14,8 @@ alias log='logger -t acpid'
 # Lock the X session, then suspend. The lock must be up before the machine
 # sleeps, or the open windows show on wake.
 lock_and_suspend() {
+	# an open menu or screenshot holds the keyboard, and slock cannot lock then
+	pkill -x rofi; pkill -x flameshot; sleep 0.2
 	pidof slock >/dev/null || su f9c6d9 -c 'DISPLAY=:0 XAUTHORITY=/home/f9c6d9/.Xauthority exec /usr/bin/slock' &
 	sleep 1 # give slock time to cover the screen
 	suspend

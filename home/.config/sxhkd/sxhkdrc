@@ -15,7 +15,7 @@ super + v
 	~/vault/scripts/clipboard
 
 alt + apostrophe
-	flameshot gui
+	~/vault/scripts/screenshot
 
 # lock the screen
 super + shift + @x

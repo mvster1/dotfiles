@@ -2,7 +2,8 @@
 # tv-menu: rofi menu that starts and stops the TV panel's two servers.
 #
 #   PC panel       `tv ui`: this computer only, opens in the browser
-#   phone server   `tv ui --lan`: for the bookmark on the phone, runs until stopped
+#   phone server   `tv ui --lan`: for the bookmark on the phone. Both stop a few minutes
+#                  after the page is closed
 
 tv=/home/f9c6d9/.local/bin/tv
 pc_port=8775        # its own range, so it never takes the phone's port
@@ -44,9 +45,9 @@ pick=$( { echo "$a"; echo "$b"; [ -n "$phone" ] && echo "Show phone link"; } |
 	rofi -dmenu -i -no-custom -p "tv" -mesg "$msg") || exit 0
 
 case "$pick" in
-	"Open PC panel") start pc --port "$pc_port" ;;
+	"Open PC panel") start pc --idle 3 --port "$pc_port" ;;
 	"Close PC panel") kill $pc ;;
-	"Start phone server") start phone --lan --idle 0 --no-open --port "$phone_port" ;;
+	"Start phone server") start phone --lan --idle 5 --no-open --port "$phone_port" ;;
 	"Stop phone server") kill $phone ;;
 	"Show phone link") show_link ;;
 esac

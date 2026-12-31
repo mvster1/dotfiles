@@ -1,0 +1,17 @@
+#!/bin/sh
+# screenshot: flameshot only while taking a screenshot. A copied image is handed
+# to xclip (small) and flameshot is closed. Called by sxhkd on alt + apostrophe.
+
+exec 9> "${XDG_RUNTIME_DIR:-/tmp}/screenshot.lock"
+flock -n 9 || exit 0              # one already open
+
+flameshot gui 9>&-
+sleep 0.5                         # flameshot hands the copy to its background process
+
+if xclip -selection clipboard -o -t TARGETS 2>/dev/null | grep -qx image/png; then
+	img=$(mktemp)
+	xclip -selection clipboard -o -t image/png > "$img" &&
+		xclip -selection clipboard -t image/png -i "$img" >/dev/null 2>&1 9>&-
+	rm -f "$img"
+fi
+pkill -x flameshot

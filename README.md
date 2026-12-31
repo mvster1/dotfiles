@@ -9,7 +9,7 @@ On anything else, read the scripts before running them.
 
 | | |
 |---|---|
-| Window manager | bspwm, sxhkd, picom (can be turned off in the launcher) |
+| Window manager | bspwm, sxhkd, picom (dims unfocused windows; can be turned off in the launcher) |
 | Bar | lemonbar, hidden until `alt + b`, with CPU, memory, temperatures, disk space, Wi-Fi and Bluetooth |
 | Launcher and menus | rofi |
 | Terminal and shell | alacritty, zsh with oh-my-zsh |
@@ -23,7 +23,7 @@ On anything else, read the scripts before running them.
 | Music | spotatui (Spotify Premium), built from source by `install.sh` |
 | File sharing | Nicotine+ |
 | Markdown reader | glow |
-| Lock | slock, with `super + shift + x`, when the screen turns off or the lid closes |
+| Lock | slock, with `super + shift + x`, or when the lid closes; an idle screen turns off without locking |
 | Screen recording | SimpleScreenRecorder |
 | Power | TLP: balanced on battery, performance when plugged in, battery conservation switchable in the power menu, shown on the bar |
 | Swap | 4 GB compressed in RAM (zram), nothing on disk |

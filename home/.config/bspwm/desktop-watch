@@ -1,0 +1,34 @@
+#!/bin/sh
+# Keeps the desktops tidy. Started at login by bspwmrc.
+#  - When the last window of a desktop is closed, pulls the windows of the
+#    desktops after it back, so the used desktops stay in sequence.
+#  - Goes back to the tiled layout when a monocle desktop is left with one window
+#    or none, so that window gets its border back (alt+z does nothing then).
+
+# compact <emptied desktop>
+compact() {
+	bspc query -N -d "$1" -n .window >/dev/null && return # not empty
+	focused=$(bspc query -D -d focused) follow= free= passed=
+	for d in $(bspc query -D -m "$(bspc query -M -d "$1")"); do
+		[ "$d" = "$1" ] && passed=1 free=$d && continue
+		[ -n "$passed" ] || continue
+		bspc query -N -d "$d" -n .window >/dev/null || continue
+		# move the whole tree, so the splits and the layout stay the same
+		layout=tiled
+		bspc query -T -d "$d" | grep -q '"userLayout":"monocle"' && layout=monocle
+		bspc node "@$d:/" -d "$free"
+		bspc desktop "$free" -l "$layout"
+		bspc desktop "$d" -l tiled
+		[ "$d" = "$focused" ] && follow=$free
+		# the next free desktop is the one right after the one just filled
+		free=$(bspc query -D -d "$free#next.local")
+	done
+	[ -z "$follow" ] || bspc desktop -f "$follow"
+}
+
+bspc subscribe node_remove node_transfer | while read -r event _ desktop _; do
+	[ "$event" != node_remove ] || compact "$desktop"
+	for d in $(bspc query -D -d .monocle); do
+		[ "$(bspc query -N -d "$d" -n .window | wc -l)" -gt 1 ] || bspc desktop "$d" -l tiled
+	done
+done

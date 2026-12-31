@@ -87,7 +87,7 @@ put "$repo/usr/local/sbin/usb-mount" /usr/local/sbin/usb-mount
 chmod 755 /usr/local/sbin/usb-mount
 put "$repo/usr/local/sbin/conservation" /usr/local/sbin/conservation
 chmod 755 /usr/local/sbin/conservation
-chmod 755 /etc/acpi/handler.sh /etc/acpi/lid.sh
+chmod 755 /etc/acpi/handler.sh
 chmod 600 /etc/doas.d/*.conf
 for f in /etc/doas.d/*.conf; do
 	doas -C "$f" || die "$f is not valid, fix it before closing this root shell"

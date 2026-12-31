@@ -1,18 +1,19 @@
 #!/bin/sh
-# bar: minimal lemonbar for bspwm. Started at login by bspwmrc.
+# bar: minimal lemonbar for bspwm. Not autostarted: Alt+B shows or hides it (sxhkdrc).
 #
-#   left:  desktops  (highlighted = current, underlined = has windows, dim = empty);
-#          click one to go to it
-#   right: groups divided by a dim line:
-#            CPU usage and temperature, memory in use
-#            SSD temperature, disk space in use
-#            brightness
-#            volume and microphone
-#            battery with power mode ("+" = charging), conservation on/off
-#            date and time
-#          Readings refresh every 2 seconds (temperatures turn red when high);
-#          brightness, volume and microphone update instantly.
-#          AT automatic, PS power saver, BL balanced, PR performance
+#   left:    desktops  only the current one (highlighted) and those with
+#            windows (underlined);
+#            click one to go to it
+#   right:   groups divided by a dim line, date and time last:
+#              CPU usage and temperature, memory, SSD temperature, disk space
+#              Wi-Fi network and signal ("off" = interface down, "--" = not connected)
+#              Bluetooth: off, on, or the connected device's name
+#              volume, microphone
+#              brightness, battery with power mode ("+" = charging), conservation on/off
+#              date and time
+#   CPU, memory and temperatures refresh every 2 seconds (temperatures turn red
+#   when high), Wi-Fi, Bluetooth, battery and clock every 5; the rest update instantly.
+#   AT automatic, PS power saver, BL balanced, PR performance
 #
 # Do not start it from bspwmrc on "bspc wm -r": replacing the bar while bspwm
 # restarts can kill bspwm. After editing, restart it by hand with:
@@ -28,6 +29,7 @@ else
 	bg="#FF000000" fg="#FFE0E0E0" dim="#FF6E6B6B" accent="#FFFFFFFF" alert="#FFE05555"
 fi
 low_battery=15
+wifi=wlan0
 hot_cpu=85   # degrees C
 hot_ssd=70
 # two spaces inside a group of readings, a dim line between groups
@@ -35,6 +37,17 @@ sep="  %{F$dim}|%{F-}  "
 font="-misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1"
 
 command -v lemonbar >/dev/null || { echo "bar: missing package: doas apk add lemonbar" >&2; exit 1; }
+# stop older copies of this script first: their listeners, then the shells, then
+# any lemonbar. Nothing of this copy is running yet apart from $$ itself
+old=""
+for p in $(pgrep -u "$(id -u)" -f '^/bin/sh ([^ ]*/)?bar$'); do
+	[ "$p" -ne $$ ] && old="$old $p"
+done
+# list every child before killing anything: a child whose parent is already gone
+# can no longer be found
+kids=""
+for p in $old; do kids="$kids $(pgrep -P "$p")"; done
+[ -n "$old" ] && kill $old $kids 2>/dev/null
 pkill -u "$(id -u)" -x lemonbar
 
 # prints "W<state>" whenever a desktop or window changes
@@ -117,13 +130,13 @@ stats() {
 			END {printf "%.1f/%.1fG", (t-f)/1048576, t/1048576}' /proc/meminfo)
 
 		read_temp "$cpu_sensor" $hot_cpu
-		out="CPU $cpu%%$temp  MEM $mem"
+		out="CPU $cpu%%$temp  RAM $mem"
 		read_temp "$ssd_sensor" $hot_ssd
 		storage=""
 		[ -n "$temp" ] && storage="SSD$temp  "
 		# root filesystem used/total, in GiB like "df -h"
 		disk=$(df -Pk / | awk 'NR==2 {printf "%.1f/%.1fG", $3/1048576, $2/1048576}')
-		out="$out$sep${storage}DISK $disk"
+		out="$out  ${storage}DISK $disk"
 		echo "M$out" || return
 		sleep 2
 	done
@@ -135,17 +148,51 @@ power_mode() {
 	[ -r /run/tlp/manual_mode ] && read -r manual < /run/tlp/manual_mode
 	[ -r /run/tlp/last_pwr ] && read -r last _ < /run/tlp/last_pwr
 	case "$manual:$last" in
-		0:*) mode=" (PR)" ;;
-		1:*) mode=" (BL)" ;;
-		2:*|:2) mode=" (PS)" ;;
-		:?*) mode=" (AT)" ;;
+		0:*) mode=" [PR]" ;;
+		1:*) mode=" [BL]" ;;
+		2:*|:2) mode=" [PS]" ;;
+		:?*) mode=" [AT]" ;;
 		*) mode="" ;;
 	esac
 }
 
-# prints "S<battery and clock>" every 5 seconds
+# sets $net to the Wi-Fi network and signal strength
+wifi_status() {
+	flags=0
+	[ -r "/sys/class/net/$wifi/flags" ] && read -r flags < "/sys/class/net/$wifi/flags"
+	if [ $((flags & 1)) -eq 0 ]; then
+		net="%{F$dim}WIFI off%{F-}"
+		return
+	fi
+	net=$(iw dev "$wifi" link 2>/dev/null | awk '
+		/^\tSSID: / {sub(/^\tSSID: /, ""); name=$0}
+		/^\tsignal: / {q=2*($2+100); if (q>100) q=100; if (q<0) q=0}
+		END {if (name != "") printf "%s %d%%", name, q}')
+	# iw writes non-ASCII bytes as \xNN: decode them, drop control characters, then
+	# double % so a network name cannot inject lemonbar commands
+	net=$(printf '%b' "$net" | tr -d '\000-\037' | sed 's/%/%%/g')
+	if [ -n "$net" ]; then net="WIFI $net"; else net="%{F$dim}WIFI --%{F-}"; fi
+}
+
+# sets $bt to "off", "on" (nothing connected) or the connected device's name;
+# the timeout matters: bluetoothctl waits forever if bluetoothd is not running
+bluetooth_status() {
+	bt="%{F$dim}BT off%{F-}"
+	pgrep -x bluetoothd >/dev/null || return
+	timeout 2 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' || return
+	# lines are "Device <address> <name>"; % is doubled as for Wi-Fi
+	names=$(timeout 2 bluetoothctl devices Connected 2>/dev/null | awk '
+		/^Device / {if (!n++) {sub(/^Device [^ ]+ /, ""); name=substr($0, 1, 20); gsub(/%/, "%%", name)}}
+		END {if (n) printf "%s%s", name, (n > 1 ? " +" n-1 : "")}')
+	bt="BT ${names:-on}"
+}
+
+# prints "N<wifi and bluetooth>", "S<battery>" and "T<clock>" every 5 seconds
 status() {
 	while :; do
+		wifi_status
+		bluetooth_status
+		echo "N$net  $bt" || return
 		power_mode
 		bat=""
 		for b in /sys/class/power_supply/BAT*; do
@@ -168,17 +215,20 @@ status() {
 			1) day=Seg ;; 2) day=Ter ;; 3) day=Qua ;; 4) day=Qui ;;
 			5) day=Sex ;; 6) day=Sáb ;; 7) day=Dom ;;
 		esac
-		echo "S$bat${bat:+$sep}$day ${now#* }" || return
+		echo "S$bat" || return
+		echo "T$day ${now#* }" || return
 		sleep 5
 	done
 }
 
 render() {
 	set -f
-	left="" right="" sys="" bri="" vol="" mic=""
+	left="" clock="" net="" bat="" sys="" bri="" vol="" mic=""
 	while read -r line; do
 		case "$line" in
-		S*) right=${line#S} ;;
+		S*) bat=${line#S} ;;
+		T*) clock=${line#T} ;;
+		N*) net=${line#N} ;;
 		M*) sys=${line#M} ;;
 		L*) bri=${line#L} ;;
 		V*) vol=${line#V} ;;
@@ -187,20 +237,25 @@ render() {
 			left="" IFS=:
 			for item in ${line#W}; do
 				name=${item#?}
-				case "$item" in [OoUuFf]*) left="$left%{A:$name:}" ;; *) continue ;; esac
+				case "$item" in [OoUuF]*) left="$left%{A:$name:}" ;; *) continue ;; esac
 				case "$item" in
 				O*|U*) left="$left%{B$accent}%{F$bg}%{U$dim}%{+u} $name %{-u}%{F-}%{B-}" ;;
 				F*)    left="$left%{B$accent}%{F$bg} $name %{F-}%{B-}" ;;
 				o*)    left="$left%{U$accent}%{+u} $name %{-u}" ;;
 				u*)    left="$left%{F$alert}%{U$alert}%{+u} $name %{-u}%{F-}" ;;
-				f*)    left="$left%{F$dim} $name %{F-}" ;;
 				esac
 				left="$left%{A}"
 			done
 			unset IFS ;;
 		esac
-		audio="$vol${vol:+${mic:+  }}$mic"
-		printf '%s\n' "%{l}$left%{r}$sys${sys:+$sep}$bri${bri:+$sep}$audio${audio:+$sep}$right  " || exit
+		# build the right side, skipping groups that have nothing to show
+		media="$vol${vol:+${mic:+  }}$mic"
+		power="$bri${bri:+${bat:+  }}$bat"
+		right=""
+		unset IFS; for group in "$sys" "$net" "$media" "$power" "$clock"; do
+			[ -n "$group" ] && right="$right${right:+$sep}$group"
+		done
+		printf '%s\n' "%{l}$left%{r}$right  " || exit
 	done
 }
 

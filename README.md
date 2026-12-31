@@ -10,7 +10,7 @@ On anything else, read the scripts before running them.
 | | |
 |---|---|
 | Window manager | bspwm, sxhkd, picom (can be turned off in the launcher) |
-| Bar | lemonbar, with CPU, memory, temperatures and disk space |
+| Bar | lemonbar, hidden until `alt + b`, with CPU, memory, temperatures, disk space, Wi-Fi and Bluetooth |
 | Launcher and menus | rofi |
 | Terminal and shell | alacritty, zsh with oh-my-zsh |
 | Editor | neovim with vim-plug; ruff and ty for Python |
@@ -129,7 +129,7 @@ Passwords, keys, saved Wi-Fi networks and browser data are not in this repositor
 | Keys | Action |
 |---|---|
 | `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **TV panel**, **Wi-Fi**, **Bluetooth**, **Spotify**, **USB drives**, **Power menu**, **Webcam**, **Cursor theme**, **Toggle light mode** (or **Toggle dark mode**) and **Disable picom** (or **Enable picom**) |
+| `alt + e` | launcher, also opens **TV menu**, **Wi-Fi**, **Bluetooth**, **Spotify**, **USB drives**, **Power menu**, **Webcam**, **Cursor theme**, **Toggle light mode** (or **Toggle dark mode**) and **Disable picom** (or **Enable picom**) |
 | `super + e` | file manager |
 | `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
 | `super + shift + v` | paste a copied image as a file in the file manager |

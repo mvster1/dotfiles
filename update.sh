@@ -9,7 +9,7 @@
 #   ~/vault/scripts                everything
 #   ~/.local/bin                   scripts only, not programs or links
 #   ~/.local/share/applications    launcher entries, except generated ones
-#   ~/vault/wallpapers             only the wallpaper set in bspwmrc
+#   ~/vault/wallpapers             only the light and dark wallpapers set by theme-toggle
 # To track another file, copy it once into home/ or etc/ at the same path.
 # The repository is public: check new files (?? in the list) before uploading.
 
@@ -64,9 +64,11 @@ for f in "$HOME"/.local/share/applications/*.desktop; do
 	case "${f##*/}" in picom-toggle.desktop|claude-code-url-handler.desktop) continue ;; esac
 	[ ! -f "$f" ] || add "$f"
 done
-wallpaper=$(sed -n 's|^feh .*\$HOME/\(vault/wallpapers/[^ "]*\).*|\1|p' "$HOME/.config/bspwm/bspwmrc" | head -n 1)
-if [ -n "$wallpaper" ] && [ -f "$HOME/$wallpaper" ]; then add "$HOME/$wallpaper"
-else echo "wallpaper in bspwmrc not found, add it by hand"; fi
+for mode in light dark; do
+	f=$HOME/vault/wallpapers/sunbather-wallpaper-$mode.png
+	if [ -f "$f" ]; then add "$f"
+	else echo "wallpaper not found, add it by hand: $f"; fi
+done
 
 for f in "$HOME"/.config/mozilla/firefox/*.default-release/user.js; do
 	[ ! -e "$f" ] || cp "$f" firefox/user.js

@@ -11,6 +11,14 @@
 PATH="/usr/share/acpid:$PATH"
 alias log='logger -t acpid'
 
+# Lock the X session, then suspend. The lock must be up before the machine
+# sleeps, or the open windows show on wake.
+lock_and_suspend() {
+	pidof slock >/dev/null || su f9c6d9 -c 'DISPLAY=:0 XAUTHORITY=/home/f9c6d9/.Xauthority exec /usr/bin/slock' &
+	sleep 1 # give slock time to cover the screen
+	suspend
+}
+
 # <dev-class>:<dev-name>:<notif-value>:<sup-value>
 case "$1:$2:$3:$4" in
 
@@ -19,24 +27,24 @@ button/power:PWRF:* | button/power:PBTN:*)
 	# If we have a lid (notebook), suspend to RAM, otherwise power off.
 	for f in /proc/acpi/button/lid/LID*; do break; done
 	if [ -e "$f" ]; then
-		suspend
+		lock_and_suspend
 	else
 		poweroff
 	fi
 ;;
 button/sleep:SLPB:*)
 	log 'Sleep button pressed'
-	suspend
+	lock_and_suspend
 ;;
 button/lid:*:close:*)
 	log 'Lid closed'
 	# Suspend to RAM, plugged in or not.
-	suspend
+	lock_and_suspend
 ;;
 ac_adapter:*:*:*0)
 	log 'AC adapter unplugged'
 	# Suspend to RAM if notebook's lid is closed.
-	lid-closed && suspend
+	lid-closed && lock_and_suspend
 ;;
 esac
 

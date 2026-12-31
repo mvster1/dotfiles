@@ -1,0 +1,52 @@
+#!/bin/sh
+# tv-menu: rofi menu that starts and stops the TV panel's two servers.
+#
+#   PC panel       `tv ui`: this computer only, opens in the browser
+#   phone server   `tv ui --lan`: for the bookmark on the phone, runs until stopped
+
+tv=/home/f9c6d9/.local/bin/tv
+pc_port=8775        # its own range, so it never takes the phone's port
+phone_port=8765     # in the phone's bookmark
+
+fail() { rofi -e "tv-menu: $1"; exit 1; }
+
+# pids of the running servers; a phone server is one with --lan
+pc="" phone=""
+for p in $(pgrep -f 'tv-ui/server\.py'); do
+	args=$(tr '\0' '\n' < "/proc/$p/cmdline" 2>/dev/null) || continue
+	printf '%s\n' "$args" | grep -q 'tv-ui/server\.py$' || continue
+	if printf '%s\n' "$args" | grep -qx -- --lan; then phone="$phone $p"; else pc="$pc $p"; fi
+done
+
+link() {
+	ip=$(ip -4 -o address show scope global | awk '{sub("/.*", "", $4); print $4; exit}')
+	echo "http://$ip:$phone_port/?t=$(cat "$HOME/.config/tv-ui/token")"
+}
+
+show_link() {
+	url=$(link)
+	printf '%s' "$url" | xclip -selection clipboard >/dev/null 2>&1
+	rofi -e "Phone link (copied): $url"
+}
+
+start() {   # start <log name> <tv ui options>
+	log="${XDG_RUNTIME_DIR:-/tmp}/tv-ui-$1.log"; shift
+	(umask 077; setsid "$tv" ui "$@" > "$log" 2>&1 < /dev/null &)
+	sleep 1
+	grep -q '^http://' "$log" || fail "could not start: $(tail -n 3 "$log")"
+}
+
+[ -n "$pc" ] && a="Close PC panel" || a="Open PC panel"
+[ -n "$phone" ] && b="Stop phone server" || b="Start phone server"
+msg="PC panel: $([ -n "$pc" ] && echo open || echo closed), phone server: $([ -n "$phone" ] && echo on || echo off)"
+
+pick=$( { echo "$a"; echo "$b"; [ -n "$phone" ] && echo "Show phone link"; } |
+	rofi -dmenu -i -no-custom -p "tv" -mesg "$msg") || exit 0
+
+case "$pick" in
+	"Open PC panel") start pc --port "$pc_port" ;;
+	"Close PC panel") kill $pc ;;
+	"Start phone server") start phone --lan --idle 0 --no-open --port "$phone_port" ;;
+	"Stop phone server") kill $phone ;;
+	"Show phone link") show_link ;;
+esac

@@ -5,10 +5,10 @@
 #   hold alt, tap Tab again   go on through all windows, most recent first
 #   alt + shift + Tab         the other way ("alt-tab back")
 #
-# Only windows on the current desktop. Needs the packages: bspwm python3
+# Only windows on the current desktop, also when the desktop changes while alt is held. Needs the packages: bspwm python3
 
 dir=${XDG_RUNTIME_DIR:-/tmp}
-state=$dir/alt-tab$DISPLAY         # line 1: position, then the windows; exists while alt is held
+state=$dir/alt-tab$DISPLAY         # line 1: position and desktop, then the windows; exists while alt is held
 
 # returns once the left alt key (keycode 64) is up, on any keyboard
 wait_alt_up() {
@@ -36,7 +36,12 @@ if [ "$1" = wait ]; then           # runs in the background until alt is release
 	exit
 fi
 
-if [ ! -e "$state" ]; then
+desk=$(bspc query -D -d focused)
+pos= saved=
+[ -e "$state" ] && read -r pos saved < "$state"
+
+if [ "$saved" != "$desk" ]; then   # first Tab, or the desktop changed: new list
+	running=$pos                   # not empty: the "wait" process already runs
 	here=$(bspc query -N -n .local.!hidden.window)
 	[ -n "$here" ] || exit
 	{
@@ -49,14 +54,14 @@ if [ ! -e "$state" ]; then
 	pos=0
 	# nothing focused (empty spot): start at the most recent window
 	[ "$(bspc query -N -n focused.window)" = "$(head -n 1 "$state.list")" ] || pos=-1
-	{ echo $pos; cat "$state.list"; } > "$state"
+	{ echo "$pos $desk"; cat "$state.list"; } > "$state"
 	rm -f "$state.list"
 	bspc wm -h off                 # windows we only pass by do not count as used
-	"$0" wait 9>&- &
+	[ -n "$running" ] || "$0" wait 9>&- &
 fi
 
-read -r pos < "$state"
+read -r pos saved < "$state"
 count=$(($(wc -l < "$state") - 1))
 if [ "$1" = back ]; then pos=$(((pos - 1 + count) % count)); else pos=$(((pos + 1) % count)); fi
-sed -i "1s/.*/$pos/" "$state"
+sed -i "1s/.*/$pos $desk/" "$state"
 bspc node "$(sed -n "$((pos + 2))p" "$state")" -f

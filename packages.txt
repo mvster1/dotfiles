@@ -37,6 +37,7 @@ font-noto-emoji
 font-noto-ethiopic
 font-noto-symbols
 fontconfig
+gcc
 git
 github-cli
 glow@testing
@@ -53,6 +54,7 @@ libcurl
 libevent
 libgcc
 libstdc++
+libxcb-dev
 linux-firmware-i915
 linux-firmware-intel
 linux-lts
@@ -61,6 +63,7 @@ mesa-vulkan-intel
 mgba
 mousepad
 mpv
+musl-dev
 neovim
 nicotine-plus@testing
 ntfs-3g
@@ -77,6 +80,7 @@ pipewire-pulse
 pipewire-spa-bluez
 polkit
 powertop
+py3-pip
 py3-requests
 python3
 qbittorrent
@@ -91,6 +95,7 @@ sof-firmware
 sqlite
 sudo
 sxhkd
+tailscale
 tlp
 udev-init-scripts
 udev-init-scripts-openrc

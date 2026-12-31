@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=TV panel
-Comment=Control the LG TV
-Exec=/home/f9c6d9/.local/bin/tv ui
+Name=TV menu
+Comment=TV panel on this PC and server for the phone
+Exec=/home/f9c6d9/vault/scripts/tv-menu
 Icon=video-display
 Terminal=false
 Categories=Settings;
-Keywords=tv;lg;webos;remote;volume;
+Keywords=tv;lg;webos;remote;volume;panel;phone;server;

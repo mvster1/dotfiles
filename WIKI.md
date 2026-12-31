@@ -6,7 +6,7 @@ the code. Read this first, open only the files you need, and update this page wi
 ## Basics
 
 - One machine: Lenovo IdeaPad Slim 3 15IRH10, Alpine Linux, dual boot with Windows.
-- User `f9c6d9` (hardcoded in `install.sh`, doas rules, `.desktop` files, `etc/acpi/lid.sh`).
+- User `f9c6d9` (hardcoded in `install.sh`, doas rules, `.desktop` files, `etc/acpi/handler.sh`).
 - X11 with bspwm. No display manager: log in on a console and type `x` (runs `exec startx`). `x` and `startx` are `.zshrc` functions that refuse
   if X is already running; calling `/usr/bin/startx` or using another shell skips the check.
 - Init is OpenRC, root access is `doas`, shell is zsh. `/bin/sh` scripts run under BusyBox
@@ -42,8 +42,8 @@ cargo, version pinned in the script); runs `update-grub`.
 `update.sh`:
 - refreshes files already in `home/`, `etc/`, `usr/`
 - adds new files from `~/vault/scripts` (all), `~/.local/bin` (scripts only, not programs or
-  links), `~/.local/share/applications` (not the generated entries) and the wallpaper set in
-  `bspwmrc`; a new file elsewhere must be copied in by hand once
+  links), `~/.local/share/applications` (not the generated entries) and the two wallpapers set by
+  `theme-toggle`; a new file elsewhere must be copied in by hand once
 - skips files rewritten by `theme-toggle` and `cursor-menu`, and `etc/doas.d/*` (root only)
 - resets battery conservation to on, and removes open document paths from the Mousepad state
 - does not commit
@@ -54,11 +54,13 @@ cargo, version pinned in the script); runs `update-grub`.
    `dbus-run-session` starts pipewire, wireplumber and pipewire-pulse if not running, runs
    `bspwm`, then stops the audio programs it started.
 2. `bspwmrc` (every start and `bspc wm -r`): wallpaper
-   (`~/vault/wallpapers/black.png`), ABNT2 keyboard, 10 desktops on `eDP-1`,
+   (`theme-toggle wallpaper`), ABNT2 keyboard, 10 desktops on `eDP-1`,
    border 2, gap 0, border colors (`theme-toggle borders`), floating centered rule for feh,
    `picom-toggle apply`.
-3. Only at login (`$1` is 0): sxhkd, autolock, `theme-toggle apply`, bar, battery-warning,
-   `clipboard watch`.
+3. Only at login (`$1` is 0): sxhkd, `unmonocle`, autolock, `theme-toggle apply`,
+   battery-warning, `clipboard watch`. The bar is not started: `alt + b` shows it.
+
+`~/.config/bspwm/unmonocle` returns a monocle desktop to tiled when one window or none is left.
 
 `.profile` and `.zshrc` set the same XDG variables for console shells.
 
@@ -67,14 +69,15 @@ cargo, version pinned in the script); runs `update-grub`.
 | Script | What it does | Run by | State and helpers |
 |---|---|---|---|
 | `alt-tab` | most recently used window switching on the current desktop; `back` reverses; watches for left Alt release | sxhkd | `$XDG_RUNTIME_DIR/alt-tab$DISPLAY` and `.lock` |
-| `bar` | lemonbar: desktops, CPU, memory, temperatures, disk, brightness, volume, mic, battery, TLP mode, conservation, date (weekday in Portuguese). Hides over fullscreen windows. Kills any running lemonbar first | bspwmrc, `alt + b`, theme-toggle | bitmap font only |
+| `bar` | lemonbar: desktops (current and occupied), CPU, memory, temperatures, disk, Wi-Fi, Bluetooth, brightness, volume, mic, battery, TLP mode, conservation, date (weekday in Portuguese). Hides over fullscreen windows. Stops older copies and any lemonbar first | `alt + b`, theme-toggle | bitmap font only |
 | `battery-warning` | rofi warning at 10% and 5% | bspwmrc | |
 | `bluetooth-menu` | connect, pair, forget; starts the service and stops it on close if nothing is connected | rofi | `doas rc-service bluetooth start/stop` |
 | `clipboard` (Python) | text and image history (50 entries), paste with rofi; `watch`, `clear` | bspwmrc, `super + v` | `$XDG_RUNTIME_DIR/clipboard`, cleared when the watcher starts |
 | `cursor-menu` (Python) | pick a cursor theme and apply it to running programs; `status`, `NAME` | rofi, theme-toggle | `~/.local/share/icons/default/index.theme` |
 | `picom-toggle` | `on`, `off`, `apply`, `status`, no argument toggles | rofi, bspwmrc | `$XDG_STATE_HOME/picom-mode` (default on); writes `picom-toggle.desktop` |
 | `power-menu` | TLP mode and battery conservation | rofi | `doas tlp`, `doas conservation` |
-| `theme-toggle` | light/dark (default dark); `light`, `dark`, `apply`, `status`, `borders` | rofi, bspwmrc | `$XDG_STATE_HOME/theme-mode` |
+| `theme-toggle` | light/dark (default dark); `light`, `dark`, `apply`, `status`, `borders`, `wallpaper` | rofi, bspwmrc | `$XDG_STATE_HOME/theme-mode` |
+| `tv-menu` | start and stop the TV panel on this PC and the server for the phone; shows the phone link | rofi | `~/.local/bin/tv`, token in `~/.config/tv-ui` |
 | `usb-menu` | open and eject USB drives | rofi | `doas usb-mount` |
 | `view-image` | feh on one image (arrows browse the folder) or on several | `feh.desktop` | |
 | `wifi-menu` | scan, connect, forget, using `wpa_cli` on `wlan0`; no enterprise logins | rofi | wpa_supplicant config |
@@ -82,7 +85,8 @@ cargo, version pinned in the script); runs `update-grub`.
 ### What theme-toggle rewrites
 
 `xsettingsd.conf` (GTK theme and icons), `alacritty/theme.toml`, `rofi/colors.rasi`, glow style,
-`~/.claude/themes/desktop.json`, `theme-toggle.desktop`, border colors (dark: white focused,
+`~/.claude/themes/desktop.json`, `theme-toggle.desktop`, the wallpaper
+(`sunbather-wallpaper-light.png` or `-dark.png`), border colors (dark: white focused,
 `#181818` normal; light: black focused, `#fafafa` normal, so unfocused borders do not show), then restarts the bar and switches the cursor (white in dark,
 dark in light). Neovim watches the state file and follows. Edit these colors in the script, not
 in the generated files.
@@ -116,7 +120,7 @@ in the generated files.
 ## Launcher entries (`home/.local/share/applications`)
 
 bluetooth-menu, cursor-menu, power-menu, spotify (spotatui in alacritty), usb-menu, wifi-menu, theme-toggle (generated),
-picom-toggle (generated, not in the repository), tv-panel (`~/.local/bin/tv ui`, separate private
+picom-toggle (generated, not in the repository), tv-panel (shown as "TV menu", runs `tv-menu`; the panel is in a separate private
 repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
 
 ## App configs (`home/`)
@@ -140,8 +144,7 @@ repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
 | File | Notes |
 |---|---|
 | `tlp.d/10-laptop.conf` | balanced on battery, performance plugged in; `STOP_CHARGE_THRESH_BAT0` is conservation (1 on) |
-| `acpi/handler.sh` | power button and lid suspend; also suspends when unplugged with lid closed |
-| `acpi/lid.sh`, `acpi/events/lid` | runs slock on lid close, **on display `:0`** |
+| `acpi/handler.sh` | power button, sleep button and lid close lock with slock (**on display `:0`**) and suspend; also when unplugged with lid closed |
 | `doas.d/` | wheel with `persist`; no password for the bluetooth, power and USB commands. Edited by hand in the repository |
 | `X11/xorg.conf.d/40-libinput.conf` | tap to click, natural scrolling |
 | `modprobe.d/intel-gpu.conf` | blacklists `xe`, so `i915` is used |

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-feh --no-fehbg --bg-fill $HOME/vault/wallpapers/black.png
+"$HOME/vault/scripts/theme-toggle" wallpaper
 xsetroot -cursor_name left_ptr # arrow on the empty desktop (theme: ~/.local/share/icons/default)
 
 # keyboard layout
@@ -31,9 +31,9 @@ bspc rule -a feh state=floating center=on
 # programs that must start only once: $1 is 0 on login, non-zero after "bspc wm -r"
 if [ "${1:-0}" -eq 0 ]; then
 	sxhkd -c "$HOME/.config/sxhkd/sxhkdrc" &
+	"$HOME/.config/bspwm/unmonocle" &
 	"$HOME/.config/bspwm/autolock" &
 	"$HOME/vault/scripts/theme-toggle" apply &
-	"$HOME/vault/scripts/bar" >/dev/null 2>&1 &
 	"$HOME/vault/scripts/battery-warning" >/dev/null 2>&1 &
 	"$HOME/vault/scripts/clipboard" watch >/dev/null 2>&1 &
 fi

@@ -7,29 +7,303 @@ and scripts.
 Made for one machine, a **Lenovo IdeaPad Slim 3 15IRH10 (83NS)** with an i7-13620H.
 On anything else, read the scripts before running them.
 
-| | |
+Paths starting with `~` are on the laptop; the same files are in [`home/`](home), [`etc/`](etc)
+and [`usr/`](usr) here.
+
+[Keys](#keys) · [Desktop](#desktop) · [Look](#look) · [Menus and tools](#menus-and-tools) ·
+[Locking](#locking) · [Configuration](#configuration) · [Reinstalling](#reinstalling-from-zero) ·
+[Saving changes](#saving-changes)
+
+## Starting up
+
+1. Log in on the console and type `x`. There is no login screen.
+2. [`~/.xinitrc`](home/.xinitrc) starts the sound server (PipeWire) and bspwm.
+3. [`~/.config/bspwm/bspwmrc`](home/.config/bspwm/bspwmrc) sets the keyboard (ABNT2), 10 desktops,
+   borders and wallpaper, then starts the helpers:
+
+| Helper | Job |
 |---|---|
-| Window manager | bspwm, sxhkd, picom (dims unfocused windows; can be turned off in the launcher) |
-| Bar | lemonbar, hidden until `alt + b`, with CPU, memory, temperatures, disk space, Wi-Fi and Bluetooth |
-| Launcher and menus | rofi |
-| Terminal and shell | alacritty, zsh with oh-my-zsh |
-| Editor | neovim with vim-plug; ruff and ty for Python |
-| Files and images | pcmanfm (right-click to compress or extract, with xarchiver), feh |
-| Text files | mousepad |
-| Theme | adw-gtk3, light or dark, through xsettingsd |
-| Cursor | Capitaine, white in dark mode and dark in light mode; others can be picked in the launcher |
-| Fonts | Hack almost everywhere, SF Pro Text for serif text (installed by hand) |
-| Clipboard | text and image history in rofi, kept in memory for the session |
-| Music | spotatui (Spotify Premium), built from source by `install.sh` |
-| File sharing | Nicotine+ |
-| Markdown reader | glow |
-| Lock | slock, with `super + shift + x`, or when the lid closes; an idle screen turns off without locking |
-| Screen recording | SimpleScreenRecorder |
-| Power | TLP: balanced on battery, performance when plugged in, battery conservation switchable in the power menu, shown on the bar |
-| Swap | 4 GB compressed in RAM (zram), nothing on disk |
-| Wi-Fi | wpa_supplicant with a rofi menu |
-| Bluetooth | off at startup; a rofi menu turns it on, and off again on closing if nothing is connected. `bt` starts it and opens bluetuith, `btoff` stops it |
-| USB drives | rofi menu to open and eject |
+| `sxhkd` | keyboard shortcuts |
+| `desktop-watch` | keeps desktops in order |
+| `battery-warning` | checks the battery every 60 seconds |
+| `clipboard watch` | remembers what you copy |
+| `theme-toggle apply` | applies light or dark |
+| `picom` | dims unfocused windows (unless disabled) |
+
+The bar stays off until `alt + b`.
+
+## Keys
+
+Set in [`~/.config/sxhkd/sxhkdrc`](home/.config/sxhkd/sxhkdrc). Reload with `ctrl + alt + Escape`.
+
+| Keys | Action |
+|---|---|
+| `ctrl + alt + t` | terminal |
+| `alt + e` | launcher |
+| `super + e` | file manager |
+| `super + v` | clipboard history |
+| `super + shift + v` | paste a copied image as a file |
+| `alt + '` | screenshot |
+| `alt + b` | show or hide the bar |
+| `super + shift + x` | lock |
+| `alt + q` / `super + alt + k` | close / kill window |
+| `alt + tab` | last window; keep `alt` held for more (`shift`: backwards) |
+| `alt + j` / `alt + k` | previous / next desktop |
+| `super + 1…9, 0` | desktop 1 to 10 |
+| `alt + shift + j` / `k` | send window to previous / next desktop |
+| `alt + t` / `shift + t` / `s` / `f` | tiled / pseudo tiled / floating / fullscreen |
+| `alt + z` | one window at a time, on or off |
+| `alt + u` | swap with the next window |
+| `ctrl + alt + h/j/k/l` | move window beside its neighbor |
+| `super + h/j/k/l` | move floating window (with `shift`: resize) |
+| `alt + F1` / `F2` / `F3` / `F4` | mute / volume down / volume up / mic mute |
+| `alt + F5` / `F6` | brightness down / up |
+| `ctrl + alt + r` / `q` | restart / quit bspwm |
+
+The media keys work too.
+
+## Desktop
+
+**Windows** (`bspwmrc`): tiled, 1 px border, no gaps. `feh` opens floating and centered.
+
+**Desktops stay in order** ([`desktop-watch`](home/.config/bspwm/desktop-watch)): close the last
+window of desktop 2 and desktop 3 becomes 2, 4 becomes 3. Moving a window away does not do this.
+A desktop in one-window mode goes back to tiled when one window is left.
+
+**Dimming** ([`~/.config/picom/picom.conf`](home/.config/picom/picom.conf)): unfocused windows are
+8% darker (`inactive-dim`). Turn picom off in the launcher to save memory.
+
+**Bar** ([`~/vault/scripts/bar`](home/vault/scripts/bar), settings at the top): desktops (click to
+switch), CPU, memory, temperatures, disk, Wi-Fi, Bluetooth, volume, mic, brightness, battery,
+date. It hides over fullscreen windows.
+
+## Look
+
+[`theme-toggle`](home/vault/scripts/theme-toggle) switches light and dark (default dark), from the
+launcher. It changes GTK apps, terminal, rofi, bar, borders, wallpaper, cursor, Neovim, glow and
+Claude Code. **Edit colors in the script**: the files it generates are overwritten.
+
+| What | Where |
+|---|---|
+| Theme | adw-gtk3, Faenza icons |
+| Wallpaper | `~/vault/wallpapers/sunbather-wallpaper-{light,dark}.png` |
+| Cursor | Capitaine; pick another with **Cursor theme** in the launcher |
+| Fonts | Hack; SF Pro Text for serif ([`fonts.conf`](home/.config/fontconfig/fonts.conf)) |
+| Launcher style | [`~/.config/rofi/config.rasi`](home/.config/rofi/config.rasi) |
+
+## Menus and tools
+
+Scripts are in [`~/vault/scripts`](home/vault/scripts). Menus open from the launcher (`alt + e`).
+
+| Name | What it does |
+|---|---|
+| **Wi-Fi** | connect to or forget networks (no enterprise logins) |
+| **Bluetooth** | pair and connect. Turns Bluetooth on, and off again on closing if nothing is connected. In a terminal: `bt`, `btoff` (needed for devices that ask for a code) |
+| **USB drives** | open and eject; drives mount in `/media` ([`usb-mount`](usr/local/sbin/usb-mount)) |
+| **Power menu** | power mode and battery conservation |
+| **TV menu** | starts the TV panel (this PC) or the phone server. They stop a few minutes after the page is closed |
+| **Cursor theme** | change the mouse cursor |
+| **Toggle light/dark mode** | see [Look](#look) |
+| **Disable/Enable picom** | compositor on or off, remembered |
+| **Spotify** | spotatui |
+| **Webcam** | mirrored preview |
+| Screenshot (`alt + '`) | Flameshot, saved to `~/vault/screenshots`. It closes when done, so pinning to screen does not work ([`flameshot.ini`](home/.config/flameshot/flameshot.ini)) |
+| Clipboard (`super + v`) | last 50 texts and images. `Enter` pastes, `alt + delete` removes. Forgotten at the next login |
+
+Launcher entries are in [`~/.local/share/applications`](home/.local/share/applications).
+
+## Locking
+
+`super + shift + x`, closing the lid, or the power button (the last two also suspend). Open rofi
+menus and screenshots are closed first. A menu left open inside an app can still stop the lock.
+An idle screen turns off after 10 minutes **without locking**.
+
+The setup assumes **one X session**; `x` refuses to start a second one.
+
+## Configuration
+
+One entry per program or part of the system: the file, then what is set in it.
+
+### bspwm
+
+[`~/.config/bspwm/bspwmrc`](home/.config/bspwm/bspwmrc)
+
+- Keyboard `br` ABNT2, desktops 1 to 10 on `eDP-1`
+- Border 1 px, no gaps, split ratio 0.52, no border or gap in one-window mode
+- `feh` floating and centered
+- Starts the helpers once, at login
+
+### sxhkd
+
+[`~/.config/sxhkd/sxhkdrc`](home/.config/sxhkd/sxhkdrc)
+
+- Every shortcut in [Keys](#keys), and the media keys (volume in steps of 5%)
+
+### picom
+
+[`~/.config/picom/picom.conf`](home/.config/picom/picom.conf)
+
+- `glx` backend, vsync, redraws only what changed
+- Steps aside for fullscreen windows
+- Dims unfocused windows by 8% (`inactive-dim = 0.08`)
+
+### alacritty
+
+[`~/.config/alacritty/alacritty.toml`](home/.config/alacritty/alacritty.toml)
+
+- Font size 7.1, 10 px padding, blinking beam cursor, 1 line per scroll step
+- `shift + enter` inserts a new line
+- Colors come from `theme.toml`, written by `theme-toggle`
+
+### rofi
+
+[`~/.config/rofi/config.rasi`](home/.config/rofi/config.rasi)
+
+- `android_notification` theme, Hack 12
+- Light mode colors come from `colors.rasi`, written by `theme-toggle`
+
+### zsh
+
+[`~/.zshrc`](home/.zshrc)
+
+- oh-my-zsh, `bira` theme, `git` plugin; 5000 lines of history, shared between terminals
+- `x`, `startx`: start the desktop only if it is not running
+- `bt`, `btoff`: Bluetooth on and off
+- `v`, `vi`, `vim` (neovim), `py`, `spotify`, `copy`, `cppath`, `claude`, `uptime`
+- `archdesk` (SSH to the desktop PC), `getcover` (a local Python project)
+
+### Login and session
+
+[`~/.xinitrc`](home/.xinitrc)
+
+- Sound: PipeWire, WirePlumber and pipewire-pulse, started with the desktop and stopped with it
+- Temporary files and cache in `/tmp`, which is kept in RAM
+- [`.profile`](home/.profile) sets the same folders for console logins
+
+### neovim
+
+[`~/.config/nvim/init.vim`](home/.config/nvim/init.vim)
+
+- Plugins (vim-plug): `auto-pairs`, `nvim-lspconfig`
+- Line numbers, 4-space indent, suggestions while typing
+- Python: `ty` and `ruff`, format on save
+- Terminal background; follows light and dark while open
+
+### pcmanfm
+
+[`~/.config/pcmanfm/default/pcmanfm.conf`](home/.config/pcmanfm/default/pcmanfm.conf)
+
+- Icon view, sorted by name, hidden files off
+- Removable drives mount automatically while it is open
+- [`libfm.conf`](home/.config/libfm/libfm.conf): double click to open, delete to trash with confirmation, `xarchiver` for archives
+
+### feh
+
+[`~/.config/feh/themes`](home/.config/feh/themes)
+
+- 700×700 window, large images shrunk to fit, dark background
+- Opening one image lets the arrows go through its folder ([`view-image`](home/vault/scripts/view-image))
+
+### mpv
+
+[`~/.config/mpv/mpv.conf`](home/.config/mpv/mpv.conf)
+
+- Hardware video decoding
+
+### Flameshot
+
+[`~/.config/flameshot/flameshot.ini`](home/.config/flameshot/flameshot.ini)
+
+- Always saves to `~/vault/screenshots`, white interface, legacy X11 capture
+
+### Mousepad and GTK file dialogs
+
+[`~/.config/glib-2.0/settings/keyfile`](home/.config/glib-2.0/settings/keyfile)
+
+- Mousepad: Monospace 14, word wrap, restores the last session
+
+### Firefox
+
+[`firefox/user.js`](firefox/user.js)
+
+- No animations, smooth scrolling, set scroll and touchpad speed
+- Copied into the profile by hand (see [Reinstalling](#reinstalling-from-zero))
+
+### Fonts
+
+[`~/.config/fontconfig/fonts.conf`](home/.config/fontconfig/fonts.conf)
+
+- Hack for monospace, sans-serif and system fonts; SF Pro Text for serif
+- Nerd Font symbols and Noto for missing characters and emoji
+
+### Default apps and folders
+
+[`~/.config/mimeapps.list`](home/.config/mimeapps.list)
+
+- Images: feh. Text and code: mousepad. Web: Firefox ESR
+- [`user-dirs.dirs`](home/.config/user-dirs.dirs): Downloads, Documents, Pictures and the rest live in `~/vault`
+
+### GTK theme
+
+[`~/.config/xsettingsd/xsettingsd.conf`](home/.config/xsettingsd/xsettingsd.conf)
+
+- Theme and icons, written by `theme-toggle`
+
+### Lid and buttons
+
+[`/etc/acpi/handler.sh`](etc/acpi/handler.sh)
+
+- Lid close, power and sleep buttons: close rofi and Flameshot, lock, suspend
+- Also suspends if unplugged with the lid closed
+
+### Power and battery
+
+[`/etc/tlp.d/10-laptop.conf`](etc/tlp.d/10-laptop.conf)
+
+- Balanced on battery, performance plugged in
+- Conservation (limited charge) is `STOP_CHARGE_THRESH_BAT0=1`; the power menu changes it through [`conservation`](usr/local/sbin/conservation)
+
+### Root access
+
+[`/etc/doas.d/`](etc/doas.d)
+
+- Group `wheel` uses `doas`, password remembered for a while
+- No password for the exact commands of the Bluetooth, power and USB menus
+
+### Network
+
+[`/etc/network/interfaces`](etc/network/interfaces)
+
+- DHCP on `wlan0`; Wi-Fi by `wpa_supplicant` ([`conf.d`](etc/conf.d/wpa_supplicant))
+- DNS fixed to Cloudflare in [`resolv.conf`](etc/resolv.conf); [`udhcpc.conf`](etc/udhcpc/udhcpc.conf) keeps it
+- Hostname in [`hostname`](etc/hostname) and [`hosts`](etc/hosts)
+
+### Touchpad
+
+[`/etc/X11/xorg.conf.d/40-libinput.conf`](etc/X11/xorg.conf.d/40-libinput.conf)
+
+- Tap to click, two-finger tap is right click, natural scrolling
+
+### Swap
+
+[`/etc/conf.d/zram-init`](etc/conf.d/zram-init)
+
+- 4 GB, zstd, in RAM
+
+### Boot, graphics, console
+
+[`/etc/default/grub`](etc/default/grub)
+
+- 5-second menu that also finds Windows
+- [`intel-gpu.conf`](etc/modprobe.d/intel-gpu.conf): blocks `xe`, so `i915` is used
+- [`loadkmap`](etc/conf.d/loadkmap): ABNT2 keyboard on the console
+- [`acpid`](etc/conf.d/acpid): restarted if it stops
+
+### Packages and services
+
+[`packages.txt`](packages.txt)
+
+- Everything installed; [`services.txt`](services.txt) lists what starts at boot (not Bluetooth)
 
 ## Reinstalling from zero
 
@@ -96,7 +370,8 @@ doas sh ~/vault/dotfiles/install.sh
 doas reboot
 ```
 
-It ends with a list of anything that needs attention. It can be run again safely, and
+It makes the system match this repository: **packages and services not listed here are removed or
+disabled**. It ends with a list of anything that needs attention. It can be run again safely, and
 saves the files it replaces in `/root/dotfiles-backup-<date>`.
 
 ### 4. By hand
@@ -124,44 +399,6 @@ Log in and type `x` to start the desktop. Then:
 
 Passwords, keys, saved Wi-Fi networks and browser data are not in this repository.
 
-## Everyday use
-
-| Keys | Action |
-|---|---|
-| `ctrl + alt + t` | terminal |
-| `alt + e` | launcher, also opens **TV menu**, **Wi-Fi**, **Bluetooth**, **Spotify**, **USB drives**, **Power menu**, **Webcam**, **Cursor theme**, **Toggle light mode** (or **Toggle dark mode**) and **Disable picom** (or **Enable picom**) |
-| `super + e` | file manager |
-| `super + v` | clipboard history: `Enter` pastes, `alt + delete` removes |
-| `super + shift + v` | paste a copied image as a file in the file manager |
-| `alt + '` | screenshot |
-| `alt + b` | hide or show the bar |
-| `super + shift + x` | lock the screen |
-| `alt + q` | close window; an emptied desktop is filled by the ones after it |
-| `alt + tab` | last used window; hold `alt` and keep tapping `tab` for the others (`shift`: backwards) |
-| `alt + j` / `alt + k` | previous / next desktop |
-| `super + 1` to `super + 9`, `super + 0` | go to desktop 1 to 10 (or click it in the bar) |
-| `alt + shift + j` / `alt + shift + k` | move window to previous / next desktop |
-| `alt + t` / `alt + s` / `alt + f` | tiled / floating / fullscreen |
-| `alt + z` | one window at a time, on or off |
-| `ctrl + alt + r` / `ctrl + alt + q` | restart / quit bspwm |
-
-The rest is in [`sxhkdrc`](home/.config/sxhkd/sxhkdrc).
-
-## What is where
-
-| Path | Contents |
-|---|---|
-| `install.sh` | sets everything up |
-| `update.sh` | copies the laptop's current state into this repository |
-| `packages.txt` | installed packages |
-| `services.txt` | services and when they start |
-| `home/` | copied to the home folder |
-| `etc/` | copied to `/etc` |
-| `cursors/` | the white [Capitaine cursor](https://github.com/keeferrourke/capitaine-cursors) (LGPL-3.0), which Alpine does not package |
-| `firefox/` | Firefox settings, copied by hand |
-| `WIKI.md` | map of the code, for an LLM or a person; update it with every change |
-| `usr/` | the helpers that mount USB drives and switch battery conservation, copied to `/usr/local/sbin` |
-
 ## Saving changes
 
 ```sh
@@ -173,4 +410,13 @@ git add -A && git commit -m "Update" && git push
 
 To track a new file, copy it once into `home/` or `etc/` at the same path. The doas rules are
 not updated by the script, so edit those here by hand.
+| Path | Contents |
+|---|---|
+| `install.sh` | sets everything up |
+| `update.sh` | copies the laptop's current state here |
+| `home/`, `etc/`, `usr/` | copied to the home folder, `/etc`, `/usr/local` |
+| `cursors/` | white [Capitaine cursor](https://github.com/keeferrourke/capitaine-cursors) (LGPL-3.0) |
+| `firefox/` | Firefox settings |
+| [`WIKI.md`](WIKI.md) | code map for whoever edits it; update it with every change |
+
 This repository is public: check `git diff` for anything private before uploading.

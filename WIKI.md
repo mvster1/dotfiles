@@ -28,7 +28,7 @@ the code. Read this first, open only the files you need, and update this page wi
 | `usr/local/sbin/` | same | root helpers |
 | `cursors/` | `~/.local/share/icons` | white Capitaine cursor tarball |
 | `firefox/user.js` | copied by hand | Firefox preferences |
-| `README.md` | | reinstall steps and key table, for people |
+| `README.md` | | full documentation, for people |
 
 ## install.sh and update.sh
 

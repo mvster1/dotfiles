@@ -124,6 +124,7 @@ Scripts are in [`~/vault/scripts`](home/vault/scripts). Menus open from the laun
 | **Disable/Enable picom** | compositor on or off, remembered |
 | **Spotify** | spotatui |
 | **Webcam** | mirrored preview |
+| **Markdown preview** | `mdview file.md`, or pick a file. Separate private repository, see [By hand](#4-by-hand) |
 | `soql <org alias>` | SOQL shell for a Salesforce org, in a terminal. Enter runs, `\\` continues the line, `.save file.csv` saves the result, `.help` lists the rest ([`soql`](home/.local/bin/soql)) |
 | Screenshot (`alt + '`) | Flameshot, saved to `~/vault/screenshots`. It closes when done, so pinning to screen does not work ([`flameshot.ini`](home/.config/flameshot/flameshot.ini)) |
 | Clipboard (`super + v`) | last 50 texts and images. `Enter` pastes, `alt + delete` removes. Forgotten at the next login |
@@ -417,6 +418,8 @@ Log in and type `x` to start the desktop. Then:
   allow sharing them here; without them Hack is used
 - **TV panel**: it is in a separate private repository. Clone it to `~/vault/tv-control`, run
   `ln -s ~/vault/tv-control/tv ~/.local/bin/tv` and restore `~/.ssh/tv` and `~/.ssh/config`
+- **Markdown preview**: also a separate private repository. Clone `mvster1/mdview` to `~/vault/projects/mdview` and run
+  `ln -s ~/vault/projects/mdview/mdview ~/.local/bin/mdview`
 - **Bluetooth** in the launcher, to pair devices (`bt` for the ones that ask for a code)
 - Nicotine+: log in and choose the folders to share
 - restore personal files from a backup

@@ -19,6 +19,7 @@ keyword) or ends with '\\'.
   .save [file.csv]   save the last result as CSV (full values)
   .tables [text]     list objects, optionally filtered by text
   .schema <Object>   list the fields of an object
+  .custom <Object>   list only its custom fields (.save works on the list)
   .tooling on|off    query through the Tooling API
   .help              show this help
   .quit              exit (also Ctrl-D)
@@ -175,6 +176,19 @@ class Shell:
             names = sf("sobject", "list", "--target-org", self.org)
             matches = [n for n in sorted(names) if arg.lower() in n.lower()]
             print("\n".join(matches) or "no matching objects")
+        elif name == ".custom" and arg:
+            fields = sf("sobject", "describe", "--target-org", self.org, "--sobject", arg)["fields"]
+            columns = ["name", "type", "label", "references"]
+            rows = [
+                {**{c: f.get(c) for c in columns}, "references": ", ".join(f.get("referenceTo") or [])}
+                for f in sorted(fields, key=lambda f: f["name"]) if f["custom"]
+            ]
+            if not rows:
+                print(f"{arg} has no custom fields")
+                return
+            self.last = (columns, rows)
+            show(columns, rows)
+            print(f"({len(rows)} custom field{'' if len(rows) == 1 else 's'})")
         elif name == ".schema" and arg:
             fields = sf("sobject", "describe", "--target-org", self.org, "--sobject", arg)["fields"]
             show(

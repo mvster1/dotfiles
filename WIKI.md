@@ -144,7 +144,8 @@ BusyBox `less -S` only for too wide or very long ones (it cannot scroll sideways
 
 bluetooth-menu, cursor-menu, power-menu, spotify (spotatui in alacritty), usb-menu, wifi-menu, theme-toggle (generated),
 picom-toggle (generated, not in the repository), tv-panel (shown as "TV menu", runs `tv-menu`; the panel is in a separate private
-repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden).
+repository), webcam (ffplay, mirrored), feh and libfm-pref-apps (hidden), mdview (Markdown preview; the program is in a separate private
+repository, `update.sh` skips its link).
 
 ## App configs (`home/`)
 

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Markdown preview
+Comment=Preview a .md file
+Exec=/home/f9c6d9/.local/bin/mdview %f
+Terminal=false
+MimeType=text/markdown;

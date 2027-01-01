@@ -75,4 +75,10 @@ for f in "$HOME"/.config/mozilla/firefox/*.default-release/user.js; do
 	[ ! -e "$f" ] || cp "$f" firefox/user.js
 done
 
+# the repository is public: home and Tailscale addresses become placeholders
+grep -rlIE '(192\.168|100\.[0-9]+)\.[0-9]+\.[0-9]+' home etc usr | while read -r f; do
+	sed -i -E 's/192\.168\.[0-9]+\.[0-9]+/LAN_IP/g
+		s/100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+/TAILSCALE_IP/g' "$f"
+done
+
 git status --short

@@ -47,6 +47,7 @@ cargo, version pinned in the script) and the Salesforce CLI (npm, version pinned
   `theme-toggle`; a new file elsewhere must be copied in by hand once
 - skips files rewritten by `theme-toggle` and `cursor-menu`, and `etc/doas.d/*` (root only)
 - resets battery conservation to on, and removes open document paths from the Mousepad state
+- replaces home (`192.168.x`) and Tailscale addresses with `LAN_IP` and `TAILSCALE_IP`
 - does not commit
 
 ## Session startup
@@ -134,6 +135,10 @@ in the generated files.
 `soql <org alias>`: Python REPL over `sf data query --json`, read-only. Tables print to the terminal;
 BusyBox `less -S` only for too wide or very long ones (it cannot scroll sideways). History in
 `~/.soql_history`; `.save` writes CSV to the current folder.
+
+`tailscale-menu` (launcher: Tailscale): starts and stops Tailscale, SSH into the desktop PC and the phone.
+`startx`: Alpine's script, with the server auth file in `$XDG_RUNTIME_DIR`.
+`~/vault/scripts/nearmint-deploy`: sends a project's `main` to the phone that hosts it.
 
 ## Launcher entries (`home/.local/share/applications`)
 

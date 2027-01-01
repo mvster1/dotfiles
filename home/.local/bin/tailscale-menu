@@ -1,0 +1,36 @@
+#!/bin/sh
+# rofi menu: Tailscale on demand (nothing at boot), SSH into archdesk and into the Moto E22 (Termux, port 8022)
+LAN=LAN_IP
+PHONE=TAILSCALE_IP PHONE_USER=u0_a176
+
+say() { rofi -e "$1"; }
+
+# a terminal with SSH that stays open to show why, if it fails
+term() { exec alacritty -e sh -c 'ssh -o ConnectTimeout=10 "$@" || { [ $? = 255 ] && { echo; echo "press enter to close"; read x; }; }' sh "$@"; }
+
+# runs "$1" as root; asks for the password in rofi only when sudo needs it, and keeps it nowhere
+root() {
+    if sudo -n true 2>/dev/null; then sudo sh -c "$1" 2>&1; return; fi
+    pw=$(rofi -dmenu -password -p "sudo password" -lines 0 </dev/null) || exit 0
+    printf '%s\n' "$pw" | sudo -S -p '' sh -c "$1" 2>&1
+}
+
+if pgrep -x tailscaled >/dev/null; then toggle="turn tailscale off"; state="tailscale is on"
+else toggle="turn tailscale on"; state="tailscale is off"; fi
+
+case $(printf '%s\n' "$toggle" "ssh into archdesk" "ssh into moto e22" | rofi -dmenu -i -p Tailscale -mesg "$state") in
+"turn tailscale on")
+    out=$(root 'modprobe tun; mkdir -p /var/run/tailscale
+        setsid tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/var/run/tailscale/tailscaled.sock >/var/log/tailscaled-ondemand.log 2>&1 </dev/null &
+        sleep 3; tailscale up --timeout=20s') && say "tailscale is on" || say "tailscale did not connect: $out" ;;
+"turn tailscale off")
+    out=$(root 'tailscale down; pkill -x tailscaled; true') && say "tailscale is off" || say "could not stop it: $out" ;;
+"ssh into archdesk")
+    # the home address if it answers, else through the phone, so archdesk needs no Tailscale
+    if ssh -o BatchMode=yes -o ConnectTimeout=3 f9c6d9@$LAN true 2>/dev/null; then term f9c6d9@$LAN
+    elif pgrep -x tailscaled >/dev/null; then term -o HostKeyAlias=$LAN -J $PHONE_USER@$PHONE:8022 f9c6d9@$LAN
+    else say "not at home: turn tailscale on first"; fi ;;
+"ssh into moto e22")
+    pgrep -x tailscaled >/dev/null || { say "turn tailscale on first"; exit; }
+    term -p 8022 -o StrictHostKeyChecking=accept-new $PHONE_USER@$PHONE ;;
+esac

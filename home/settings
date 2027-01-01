@@ -24,8 +24,8 @@ terminal_padding=10
 terminal_scroll=1
 launcher_font=Hack 12
 
-bar_height=26
-bar_line=2
+bar_height=22
+bar_line=1
 bar_at_login=yes
 bar_low_battery=10
 bar_hot_cpu=85

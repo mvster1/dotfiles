@@ -179,7 +179,7 @@ One entry per program or part of the system: the file, then what is set in it.
 [`~/.config/rofi/config.rasi`](home/.config/rofi/config.rasi)
 
 - `android_notification` theme, Hack 12
-- Light mode colors come from `colors.rasi`, written by `theme-toggle`
+- Colors of both modes come from `colors.rasi`, written by `theme-toggle`
 
 ### zsh
 
@@ -408,6 +408,8 @@ Log in and type `x` to start the desktop. Then:
   - ClickUp in Claude Code: `claude mcp add --transport http --scope user clickup https://mcp.clickup.com/mcp`,
     then `/mcp` inside it to sign in
 - Salesforce orgs for `sf` and `soql`: `sf org login web --alias <alias>`
+- IP addresses are not stored here: put them back where `~/.zshrc` and `~/.local/bin/tailscale-menu`
+  say `LAN_IP` and `TAILSCALE_IP`
 - Firefox: add-ons, bookmarks and logins. For its settings (no animations, slower scrolling), open it once, close it and run
   `cp ~/vault/dotfiles/firefox/user.js ~/.config/mozilla/firefox/*.default-release/`
 - `spotatui`, to log in to Spotify

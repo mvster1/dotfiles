@@ -28,8 +28,8 @@ view-type='list'
 session=['1;;+']
 
 [org/xfce/mousepad/state/window]
-width=1902
-height=1162
+width=1920
+height=1174
 maximized=false
 fullscreen=false
 

@@ -1,0 +1,237 @@
+#!/bin/sh
+# bar: minimal lemonbar for bspwm. Started at login by bspwmrc.
+#
+#   left:  desktops  (highlighted = current, underlined = has windows, dim = empty);
+#          click one to go to it
+#   right: groups divided by a dim line:
+#            CPU usage and temperature, memory in use
+#            SSD temperature, disk space in use
+#            brightness
+#            volume and microphone
+#            battery with power mode ("+" = charging), conservation on/off
+#            date and time
+#          Readings refresh every 2 seconds (temperatures turn red when high);
+#          brightness, volume and microphone update instantly.
+#          AT automatic, PS power saver, BL balanced, PR performance
+#
+# Do not start it from bspwmrc on "bspc wm -r": replacing the bar while bspwm
+# restarts can kill bspwm. After editing, restart it by hand with:
+#   setsid ~/vault/scripts/bar >/dev/null 2>&1 &
+# Needs the packages: lemonbar (bitmap fonts only, so Hack does not work here), xdotool
+
+height=26
+# colours follow light/dark mode; theme-toggle restarts the bar when it changes
+# accent: current desktop, and the underline of desktops with windows
+if [ "$("$HOME/vault/scripts/theme-toggle" status 2>/dev/null)" = light ]; then
+	bg="#FFFAFAFB" fg="#FF2E3436" dim="#FF77767B" accent="#FF000000" alert="#FFC01C28"
+else
+	bg="#FF000000" fg="#FFE0E0E0" dim="#FF6E6B6B" accent="#FFFFFFFF" alert="#FFE05555"
+fi
+low_battery=15
+hot_cpu=85   # degrees C
+hot_ssd=70
+# two spaces inside a group of readings, a dim line between groups
+sep="  %{F$dim}|%{F-}  "
+font="-misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1"
+
+command -v lemonbar >/dev/null || { echo "bar: missing package: doas apk add lemonbar" >&2; exit 1; }
+pkill -u "$(id -u)" -x lemonbar
+
+# prints "W<state>" whenever a desktop or window changes
+desktops() {
+	# bspwm keeps this connection across "bspc wm -r"; stop once it is really gone
+	misses=0
+	while [ $misses -lt 10 ]; do
+		echo || return   # ends this loop when the bar is gone; bspc would not notice
+		if bspc subscribe report 2>/dev/null; then misses=0; else misses=$((misses + 1)); fi
+		sleep 0.5
+	done
+}
+
+# prints "L<brightness>" at start and whenever it changes
+brightness() {
+	dev=/sys/class/backlight/intel_backlight
+	read -r max < "$dev/max_brightness" || return
+	{ echo; exec udevadm monitor --kernel --subsystem-match=backlight; } | while read -r line; do
+		case "$line" in ""|KERNEL\[*) ;; *) continue ;; esac
+		read -r cur < "$dev/brightness"
+		echo "LBRI $(( (cur * 100 + max / 2) / max ))%%"
+	done
+}
+
+# prints "V<volume>" and "C<microphone>" at start and whenever they change
+volume() {
+	# the loop is for when the sound server starts late or restarts
+	while :; do
+		{ echo; exec pactl subscribe 2>/dev/null; } | while read -r line; do
+			case "$line" in ""|*" on sink #"*|*" on source #"*|*" on server"*) ;; *) continue ;; esac
+			vol=$(pamixer --get-volume-human 2>/dev/null)
+			case "$vol" in
+				muted) echo "V%{F$dim}VOL mute%{F-}" ;;
+				*%) echo "VVOL $vol%" ;;
+				*) echo V ;;
+			esac
+			case "$(pamixer --default-source --get-mute 2>/dev/null)" in
+				true) echo "C%{F$dim}MIC mute%{F-}" ;;
+				false) echo "CMIC on" ;;
+				*) echo C ;;
+			esac
+		done
+		sleep 2
+	done
+}
+
+# sets $temp to " 47°C" from a sensor file in millidegrees, red from $2 degrees up
+read_temp() {
+	temp=""
+	[ -r "$1" ] && read -r milli < "$1" 2>/dev/null || return
+	deg=$(( (milli + 500) / 1000 ))
+	temp=" $deg°C"
+	[ "$deg" -ge "$2" ] && temp="%{F$alert}$temp%{F-}"
+}
+
+# prints "M<cpu, memory and temperatures>" every 2 seconds
+stats() {
+	# hwmon numbers can change between boots, so find the sensors by name
+	cpu_sensor="" ssd_sensor=""
+	for h in /sys/class/hwmon/hwmon*; do
+		read -r name < "$h/name" || continue
+		case "$name" in
+			coretemp) cpu_sensor="$h/temp1_input" ;;   # whole package
+			nvme) ssd_sensor="$h/temp1_input" ;;
+		esac
+	done
+	prev_total=0 prev_idle=0
+	while :; do
+		# usage is the share of non-idle time since the previous reading
+		read -r _ user nice system idle iowait irq softirq steal _ < /proc/stat
+		total=$((user + nice + system + idle + iowait + irq + softirq + steal))
+		idle=$((idle + iowait))
+		dt=$((total - prev_total)) di=$((idle - prev_idle))
+		cpu=0
+		[ $dt -gt 0 ] && cpu=$(( (100 * (dt - di) + dt / 2) / dt ))
+		prev_total=$total prev_idle=$idle
+
+		# used/total, counted like "free -h": used leaves out buffers and cache
+		mem=$(awk '/^MemTotal:/ {t=$2} /^(MemFree|Buffers|Cached|SReclaimable):/ {f+=$2}
+			END {printf "%.1f/%.1fG", (t-f)/1048576, t/1048576}' /proc/meminfo)
+
+		read_temp "$cpu_sensor" $hot_cpu
+		out="CPU $cpu%%$temp  MEM $mem"
+		read_temp "$ssd_sensor" $hot_ssd
+		storage=""
+		[ -n "$temp" ] && storage="SSD$temp  "
+		# root filesystem used/total, in GiB like "df -h"
+		disk=$(df -Pk / | awk 'NR==2 {printf "%.1f/%.1fG", $3/1048576, $2/1048576}')
+		out="$out$sep${storage}DISK $disk"
+		echo "M$out" || return
+		sleep 2
+	done
+}
+
+# prints the TLP mode picked in power-menu, or nothing if TLP is not running
+power_mode() {
+	manual="" last=""
+	[ -r /run/tlp/manual_mode ] && read -r manual < /run/tlp/manual_mode
+	[ -r /run/tlp/last_pwr ] && read -r last _ < /run/tlp/last_pwr
+	case "$manual:$last" in
+		0:*) mode=" (PR)" ;;
+		1:*) mode=" (BL)" ;;
+		2:*|:2) mode=" (PS)" ;;
+		:?*) mode=" (AT)" ;;
+		*) mode="" ;;
+	esac
+}
+
+# prints "S<battery and clock>" every 5 seconds
+status() {
+	while :; do
+		power_mode
+		bat=""
+		for b in /sys/class/power_supply/BAT*; do
+			[ -r "$b/capacity" ] || continue
+			read -r cap < "$b/capacity"; read -r st < "$b/status"
+			[ "$st" = Charging ] && plus="+" || plus=""
+			color=$fg
+			[ "$st" = Discharging ] && [ "$cap" -le "$low_battery" ] && color=$alert
+			bat="$bat${bat:+  }%{F$color}BAT$mode $cap%%$plus%{F-}"
+		done
+		types=""
+		[ -r /sys/class/power_supply/BAT0/charge_types ] && read -r types < /sys/class/power_supply/BAT0/charge_types
+		case "$types" in
+			*"[Long_Life]"*) bat="$bat${bat:+  }CONS on" ;;
+			?*) bat="$bat${bat:+  }CONS off" ;;
+		esac
+		# weekday in Portuguese, picked by number (1 = Monday) so the locale does not matter
+		now=$(date '+%u %d/%m/%Y  %H:%M')
+		case "${now%% *}" in
+			1) day=Seg ;; 2) day=Ter ;; 3) day=Qua ;; 4) day=Qui ;;
+			5) day=Sex ;; 6) day=Sáb ;; 7) day=Dom ;;
+		esac
+		echo "S$bat${bat:+$sep}$day ${now#* }" || return
+		sleep 5
+	done
+}
+
+render() {
+	set -f
+	left="" right="" sys="" bri="" vol="" mic=""
+	while read -r line; do
+		case "$line" in
+		S*) right=${line#S} ;;
+		M*) sys=${line#M} ;;
+		L*) bri=${line#L} ;;
+		V*) vol=${line#V} ;;
+		C*) mic=${line#C} ;;
+		W*)
+			left="" IFS=:
+			for item in ${line#W}; do
+				name=${item#?}
+				case "$item" in [OoUuFf]*) left="$left%{A:$name:}" ;; *) continue ;; esac
+				case "$item" in
+				O*|U*) left="$left%{B$accent}%{F$bg}%{U$dim}%{+u} $name %{-u}%{F-}%{B-}" ;;
+				F*)    left="$left%{B$accent}%{F$bg} $name %{F-}%{B-}" ;;
+				o*)    left="$left%{U$accent}%{+u} $name %{-u}" ;;
+				u*)    left="$left%{F$alert}%{U$alert}%{+u} $name %{-u}%{F-}" ;;
+				f*)    left="$left%{F$dim} $name %{F-}" ;;
+				esac
+				left="$left%{A}"
+			done
+			unset IFS ;;
+		esac
+		audio="$vol${vol:+${mic:+  }}$mic"
+		printf '%s\n' "%{l}$left%{r}$sys${sys:+$sep}$bri${bri:+$sep}$audio${audio:+$sep}$right  " || exit
+	done
+}
+
+# hides the bar while a window is fullscreen on the focused desktop (it would sit
+# over the window), and shows it again when that ends. Needs the package: xdotool
+fullscreen() {
+	command -v xdotool >/dev/null || return
+	visible() { [ -n "$(xdotool search --onlyvisible --name '^bar$' 2>/dev/null)" ]; }
+	{ echo; exec bspc subscribe node_state node_add node_remove desktop_focus; } | while read -r _; do
+		id=$(xdotool search --name '^bar$' 2>/dev/null | head -1)
+		[ -n "$id" ] || continue
+		if bspc query -N -d focused -n .fullscreen >/dev/null 2>&1; then
+			visible && xdotool windowunmap "$id"
+		else
+			visible || xdotool windowmap "$id"
+		fi
+	done
+}
+
+# status notices within 5 seconds that the bar is gone; then stop the listeners,
+# which would otherwise wait for the next change
+feed() {
+	desktops &
+	brightness & listeners=$!
+	volume & listeners="$listeners $!"
+	stats & listeners="$listeners $!"
+	fullscreen & listeners="$listeners $!"
+	trap "" PIPE
+	status 2>/dev/null
+	for p in $listeners; do pkill -P "$p"; kill "$p" 2>/dev/null; done
+}
+
+feed | render | lemonbar -p -n bar -g "x$height" -u 3 -f "$font" -B "$bg" -F "$fg" |
+	while read -r name; do bspc desktop -f "$name"; done   # lemonbar prints the clicked desktop

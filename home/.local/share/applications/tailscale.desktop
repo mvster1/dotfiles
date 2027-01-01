@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Tailscale
+Comment=Tailscale on demand, SSH into archdesk and the Moto E22
+Exec=/home/f9c6d9/.local/bin/tailscale-menu
+Terminal=false

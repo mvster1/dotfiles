@@ -145,8 +145,7 @@ else
 	echo "# written by theme-toggle, do not edit (dark = alacritty defaults)" > "$alacritty_colors"
 fi
 
-# rofi: android_notification is dark by itself, so only light mode needs colours.
-# config.rasi loads this file after the theme.
+# rofi: colours over the android_notification theme; config.rasi loads this file after it.
 if [ "$mode" = light ]; then
 	cat > "$rofi_colors" <<'COLORS'
 /* written by theme-toggle, do not edit */
@@ -176,7 +175,36 @@ if [ "$mode" = light ]; then
 }
 COLORS
 else
-	echo "/* written by theme-toggle, do not edit (dark = the theme's own colours) */" > "$rofi_colors"
+	# the same colours as the bar: black, with the selection in the accent colour
+	bg=$(setting bar_dark_background) fg=$(setting bar_dark_text) accent=$(setting bar_dark_accent)
+	alert=$(setting bar_dark_alert) line=$(setting border_normal_dark)
+	cat > "$rofi_colors" <<COLORS
+/* written by theme-toggle, do not edit */
+* {
+    background:                  $bg;
+    foreground:                  $fg;
+    lightbg:                     $line;
+    lightfg:                     $fg;
+    border-color:                $accent;
+    separatorcolor:              $line;
+    red:                         $alert;
+    blue:                        $accent;
+    normal-background:           $bg;
+    alternate-normal-background: $bg;
+    selected-normal-background:  $accent;
+    selected-normal-foreground:  $bg;
+    active-background:           $line;
+    active-foreground:           $accent;
+    alternate-active-background: $line;
+    selected-active-background:  $accent;
+    selected-active-foreground:  $bg;
+    urgent-background:           $bg;
+    urgent-foreground:           $alert;
+    alternate-urgent-background: $bg;
+    selected-urgent-background:  $alert;
+    selected-urgent-foreground:  $bg;
+}
+COLORS
 fi
 
 # glow (Markdown reader) reads its style each time it runs

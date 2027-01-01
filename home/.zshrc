@@ -14,8 +14,7 @@ SAVEHIST=5000
 
 export ZSH="$HOME/.oh-my-zsh"
 
-# ZSH_THEME="robbyrussell"
-ZSH_THEME="bira"
+ZSH_THEME="robbyrussell"
 
 plugins=(git)
 
@@ -27,7 +26,7 @@ x_free() {
 	echo "X is already running (try ctrl + alt + F1). To end it: pkill -x xinit"
 	return 1
 }
-x() { x_free && exec /usr/bin/startx; }
+x() { x_free && exec "$HOME/.local/bin/startx"; }
 startx() { x_free && command startx "$@"; }
 bt() { # start bluetooth, wait (up to 5s) for the adapter, open bluetuith
 	doas rc-service --ifstopped bluetooth start || return
@@ -62,4 +61,14 @@ alias py="python3"
 
 alias claude="/home/f9c6d9/.local/bin/claude"
 
-alias archdesk="ssh 'f9c6d9@192.168.2.14'"
+alias archdesk="ssh 'f9c6d9@LAN_IP'"
+alias nearmint="cd /home/f9c6d9/vault/projects/nearmint-online && /home/f9c6d9/.local/bin/claude --resume c502cb19-eb94-4cc3-8ef7-063aa4ea6259"
+# Tailscale on demand (not a boot service): tson to reach archdesk from anywhere, tsoff to stop it
+tson() {
+  sudo sh -c 'modprobe tun; mkdir -p /var/run/tailscale
+    pgrep -x tailscaled >/dev/null || { setsid tailscaled --state=/var/lib/tailscale/tailscaled.state --socket=/var/run/tailscale/tailscaled.sock >/var/log/tailscaled-ondemand.log 2>&1 </dev/null & sleep 3; }
+    tailscale up'
+}
+tsoff() { sudo sh -c 'tailscale down; pkill -x tailscaled'; }
+alias archaway="ssh -o HostKeyAlias=LAN_IP -J u0_a176@TAILSCALE_IP:8022 f9c6d9@LAN_IP"  # from outside home, through the phone; tson first
+alias nearmint-db="ssh -t phone 'cd nearmint-online && sqlite3 -box game.db'"  # the live database on the phone; .quit to leave

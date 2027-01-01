@@ -1,0 +1,16 @@
+#!/bin/sh
+# nearmint-deploy: send GitHub's main to the game on the phone (ssh host "phone").
+# The game is backed up and restarted only if Python files changed; the files in
+# site/ are served at once. Refused if the phone has commits or edits of its own.
+set -e
+cd "$HOME/vault/projects/nearmint-online"
+git fetch -q origin
+old=$(ssh phone 'git -C nearmint-online rev-parse HEAD')
+new=$(git rev-parse origin/main)
+[ "$old" = "$new" ] && { echo "already up to date"; exit; }
+restart=$(git diff --name-only "$old" "$new" -- '*.py')
+[ -z "$restart" ] || ssh phone 'cd nearmint-online && python host.py backup'
+git push -q phone:nearmint-online "$new:refs/heads/main"
+[ -z "$restart" ] || ssh phone ./nearmint-run
+echo "deployed $(git log --oneline -1 "$new")"
+[ -z "$restart" ] || echo "restarting: the site takes a few minutes to come back"

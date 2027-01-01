@@ -83,6 +83,7 @@ pipewire-pulse
 pipewire-spa-bluez
 polkit
 powertop
+py3-gobject3
 py3-markdown-it-py
 py3-mdit-py-plugins
 py3-pip
@@ -106,7 +107,6 @@ tlp
 udev-init-scripts
 udev-init-scripts-openrc
 vulkan-loader
-webkit2gtk-4.1
 wireless-regdb
 wireplumber
 wpa_supplicant

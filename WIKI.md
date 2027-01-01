@@ -37,7 +37,8 @@ the code. Read this first, open only the files you need, and update this page wi
 and the helpers (replaced files go to `/root/dotfiles-backup-<date>`); adds tmpfs `/tmp`; keeps
 saved Wi-Fi networks; enables the services in `services.txt` and **disables the others**; copies
 `home/`; installs the cursor, oh-my-zsh, Neovim plugins, `ty` (venv) and `spotatui` (built with
-cargo, version pinned in the script); runs `update-grub`.
+cargo, version pinned in the script) and the Salesforce CLI (npm, version pinned too, prefix
+`~/.local` from `home/.npmrc`); runs `update-grub`.
 
 `update.sh`:
 - refreshes files already in `home/`, `etc/`, `usr/`
@@ -127,6 +128,12 @@ in the generated files.
 | `alt + F1…F6`, media keys | mute, volume down, up, mic mute, brightness down, up |
 | `ctrl + alt + r` / `q` | restart / quit bspwm |
 | `ctrl + alt + Escape` | reload sxhkd |
+
+## Terminal tools (`home/.local/bin`)
+
+`soql <org alias>`: Python REPL over `sf data query --json`, read-only. Tables print to the terminal;
+BusyBox `less -S` only for too wide or very long ones (it cannot scroll sideways). History in
+`~/.soql_history`; `.save` writes CSV to the current folder.
 
 ## Launcher entries (`home/.local/share/applications`)
 

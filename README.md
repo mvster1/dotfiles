@@ -124,6 +124,7 @@ Scripts are in [`~/vault/scripts`](home/vault/scripts). Menus open from the laun
 | **Disable/Enable picom** | compositor on or off, remembered |
 | **Spotify** | spotatui |
 | **Webcam** | mirrored preview |
+| `soql <org alias>` | SOQL shell for a Salesforce org, in a terminal. Enter runs, `\\` continues the line, `.save file.csv` saves the result, `.help` lists the rest ([`soql`](home/.local/bin/soql)) |
 | Screenshot (`alt + '`) | Flameshot, saved to `~/vault/screenshots`. It closes when done, so pinning to screen does not work ([`flameshot.ini`](home/.config/flameshot/flameshot.ini)) |
 | Clipboard (`super + v`) | last 50 texts and images. `Enter` pastes, `alt + delete` removes. Forgotten at the next login |
 
@@ -404,6 +405,9 @@ Log in and type `x` to start the desktop. Then:
   git config user.email 146800336+mvster1@users.noreply.github.com
   ```
 - Claude Code: `curl -fsSL https://claude.ai/install.sh | bash`
+  - ClickUp in Claude Code: `claude mcp add --transport http --scope user clickup https://mcp.clickup.com/mcp`,
+    then `/mcp` inside it to sign in
+- Salesforce orgs for `sf` and `soql`: `sf org login web --alias <alias>`
 - Firefox: add-ons, bookmarks and logins. For its settings (no animations, slower scrolling), open it once, close it and run
   `cp ~/vault/dotfiles/firefox/user.js ~/.config/mozilla/firefox/*.default-release/`
 - `spotatui`, to log in to Spotify

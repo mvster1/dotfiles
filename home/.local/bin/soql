@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Interactive SOQL shell on top of the Salesforce CLI (sf)."""
+import atexit
+import csv
+import json
+import os
+import re
+import readline
+import shutil
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+HELP = """Enter runs the query; ';' is optional. The line continues while the query is
+clearly unfinished (no FROM yet, open parenthesis or quote, trailing comma or
+keyword) or ends with '\\'.
+
+  .save [file.csv]   save the last result as CSV (full values)
+  .tables [text]     list objects, optionally filtered by text
+  .schema <Object>   list the fields of an object
+  .tooling on|off    query through the Tooling API
+  .help              show this help
+  .quit              exit (also Ctrl-D)
+
+Ctrl-C discards the query being typed, or cancels a running one."""
+
+MAX_WIDTH = 40  # per column, on screen only
+
+
+def unfinished(soql):
+    """True while the typed query cannot be complete yet."""
+    bare = re.sub(r"'(?:\\.|[^'\\])*'", "0", soql)  # drop string literals
+    return (
+        "'" in bare
+        or bare.count("(") > bare.count(")")
+        or not re.search(r"\bfrom\s+\w", bare, re.I)
+        or bool(re.search(r"([,=<>(]|\b(select|from|where|and|or|not|in|like|by|limit|offset|order|group|having))\s*$", bare, re.I))
+    )
+
+
+class SfError(Exception):
+    pass
+
+
+def sf(*args):
+    """Run an sf command with --json and return its 'result'."""
+    env = dict(os.environ)
+    env.setdefault("SF_ORG_MAX_QUERY_LIMIT", "50000")  # sf stops at 10000
+    proc = subprocess.run(["sf", *args, "--json"], capture_output=True, text=True, env=env)
+    try:
+        out = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        raise SfError(proc.stderr.strip() or proc.stdout.strip() or "sf returned no output")
+    if out.get("status", 0) != 0:
+        raise SfError(out.get("message") or out.get("name") or "sf command failed")
+    return out["result"]
+
+
+def flatten(record, prefix=""):
+    row = {}
+    for key, value in record.items():
+        if key == "attributes":
+            continue
+        name = prefix + key
+        if isinstance(value, dict) and "records" in value:  # child subquery
+            children = [flatten(child) for child in value["records"]]
+            row[name] = json.dumps(children, ensure_ascii=False)
+        elif isinstance(value, dict):  # parent relationship
+            row.update(flatten(value, name + "."))
+        else:
+            row[name] = value
+    return row
+
+
+def tabulate(records):
+    rows = [flatten(r) for r in records]
+    columns = list(dict.fromkeys(key for row in rows for key in row))
+    # an empty lookup comes back as "Account": null next to "Account.Name"
+    columns = [
+        c for c in columns
+        if not (any(o.startswith(c + ".") for o in columns) and all(r.get(c) is None for r in rows))
+    ]
+    return columns, rows
+
+
+def text(value):
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return str(value)
+
+
+def cell(value):
+    s = " ".join(text(value).splitlines())
+    return s if len(s) <= MAX_WIDTH else s[: MAX_WIDTH - 1] + "…"
+
+
+def show(columns, rows):
+    if not columns:
+        return
+    table = [[cell(row.get(c)) for c in columns] for row in rows]
+    widths = [max([len(c)] + [len(line[i]) for line in table]) for i, c in enumerate(columns)]
+
+    def join(values):
+        return "│" + "│".join(f" {v.ljust(w)} " for v, w in zip(values, widths)) + "│"
+
+    def rule(left, middle, right):
+        return left + middle.join("─" * (w + 2) for w in widths) + right
+
+    lines = [rule("┌", "┬", "┐"), join(columns), rule("├", "┼", "┤"), *map(join, table), rule("└", "┴", "┘")]
+    out = "\n".join(lines)
+    size = shutil.get_terminal_size()
+    # tall tables go straight to the terminal so its own scrollback works; the
+    # pager is only for tables that would wrap or overflow that scrollback
+    too_big = len(lines[0]) > size.columns or len(lines) > 9000
+    if too_big and sys.stdin.isatty() and sys.stdout.isatty() and shutil.which("less"):
+        subprocess.run(["less", "-S"], input=out + "\n", text=True)
+    else:
+        print(out)
+
+
+class Shell:
+    def __init__(self, org):
+        self.org = org
+        self.tooling = False
+        self.last = None
+
+    def query(self, soql):
+        args = ["data", "query", "--target-org", self.org, "--query", soql]
+        if self.tooling:
+            args.append("--use-tooling-api")
+        result = sf(*args)
+        columns, rows = tabulate(result["records"])
+        total = result.get("totalSize", len(rows))
+        if not columns:  # SELECT COUNT() has a total but no records
+            print(f"count: {total}")
+            self.last = (["count"], [{"count": total}])
+            return
+        self.last = (columns, rows)
+        show(columns, rows)
+        print(f"({len(rows)} row{'' if len(rows) == 1 else 's'})")
+        if not result.get("done", True) or total > len(rows):
+            print(f"warning: only {len(rows)} of {total} records were fetched")
+
+    def save(self, path):
+        if not self.last:
+            print("nothing to save: run a query first")
+            return
+        path = Path(path or f"{self.org}-{datetime.now():%Y%m%d-%H%M%S}.csv").expanduser()
+        if path.exists() and input(f"{path} exists, overwrite? [y/N] ").strip().lower() != "y":
+            print("not saved")
+            return
+        columns, rows = self.last
+        with path.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(columns)
+            writer.writerows([text(row.get(c)) for c in columns] for row in rows)
+        print(f"saved {len(rows)} rows to {path.resolve()}")
+
+    def command(self, line):
+        name, _, arg = line.partition(" ")
+        arg = arg.strip()
+        if name in (".quit", ".exit"):
+            raise EOFError
+        if name == ".help":
+            print(HELP)
+        elif name == ".save":
+            self.save(arg)
+        elif name == ".tooling" and arg in ("on", "off"):
+            self.tooling = arg == "on"
+            print(f"tooling API {arg}")
+        elif name == ".tables":
+            names = sf("sobject", "list", "--target-org", self.org)
+            matches = [n for n in sorted(names) if arg.lower() in n.lower()]
+            print("\n".join(matches) or "no matching objects")
+        elif name == ".schema" and arg:
+            fields = sf("sobject", "describe", "--target-org", self.org, "--sobject", arg)["fields"]
+            show(
+                ["name", "type", "label", "references"],
+                [{**f, "references": ", ".join(f.get("referenceTo") or [])} for f in fields],
+            )
+        else:
+            print("unknown command or missing argument, see .help")
+
+    def run(self):
+        buffer = []
+        while True:
+            try:
+                line = input("   ...> " if buffer else "soql> ").strip()
+                if not buffer and line.startswith("."):
+                    self.command(line.rstrip(";"))
+                    continue
+                more = line.endswith("\\")
+                buffer.append(line.removesuffix("\\"))
+                soql = " ".join(buffer).strip()
+                # ';' or an empty line sends the query as it is
+                forced = line.endswith(";") or not line
+                if not forced and (more or unfinished(soql)):
+                    continue
+                buffer = []
+                soql = soql.rstrip("; ")
+                if soql:
+                    self.query(soql)
+            except KeyboardInterrupt:
+                buffer = []
+                print("^C")
+            except EOFError:
+                print()
+                return
+            except (SfError, OSError) as e:
+                print(f"error: {e}")
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        print("usage: soql <org alias>\n\n" + HELP)
+        sys.exit(0 if sys.argv[1:] in (["-h"], ["--help"]) else 2)
+    org = sys.argv[1]
+    if not shutil.which("sf"):
+        sys.exit("error: Salesforce CLI (sf) not found in PATH")
+    try:
+        info = sf("org", "display", "--target-org", org)
+    except SfError as e:
+        sys.exit(f"error: {e}")
+
+    history = Path.home() / ".soql_history"
+    try:
+        readline.read_history_file(history)
+    except OSError:
+        pass
+    readline.set_history_length(2000)
+    atexit.register(readline.write_history_file, history)
+
+    print(f"Connected to {org} ({info.get('username')})\n{info.get('instanceUrl')}\nType .help for commands.")
+    Shell(org).run()
+
+
+if __name__ == "__main__":
+    main()

@@ -13,6 +13,7 @@ brightnessctl
 bspwm
 busybox-mdev-openrc
 capitaine-cursors
+coreutils
 curl
 dbus
 dbus-libs
@@ -66,6 +67,8 @@ mpv
 musl-dev
 neovim
 nicotine-plus@testing
+nodejs
+npm
 ntfs-3g
 openssh
 openssl

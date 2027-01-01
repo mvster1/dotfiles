@@ -189,6 +189,14 @@ if [ "$(as_user '~/.local/bin/spotatui --version' 2>/dev/null)" != "spotatui $sp
 	apk del -q .spotatui-build || true
 fi
 
+say "Salesforce CLI"
+# not packaged in Alpine; npm puts it in ~/.local (home/.npmrc). To update it, change the version
+sfcli=2.162.7
+case "$(as_user '~/.local/bin/sf --version' 2>/dev/null)" in
+	"@salesforce/cli/$sfcli "*) ;;
+	*) as_user "cd && npm install -g -q @salesforce/cli@$sfcli" || warn "the Salesforce CLI was not installed" ;;
+esac
+
 say "Boot menu"
 update-grub || warn "the boot menu was not updated, run update-grub before rebooting"
 grep -qi windows /boot/grub/grub.cfg 2>/dev/null ||
